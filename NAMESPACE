@@ -1,6 +1,5 @@
 useDynLib(ameras, .registration = TRUE)
 importFrom(Rcpp, evalCpp)
-import(RcppEigen)
 import(methods)
 importFrom(
   "stats",
@@ -20,6 +19,7 @@ importFrom(
   "model.frame",
   "model.matrix",
   "na.pass",
+  "nobs",
   "terms",
   "as.formula",
   "confint",
@@ -55,22 +55,24 @@ export(
   traceplot,
   ecdfplot,
   dose_lrt,
+  add_confint,
   Rhat,
   included_realizations,
-  convergence,
-  summary_table
+  convergence
 )
 S3method(coef, amerasfit)
+S3method(coef, summary.amerasfit)
+S3method(nobs, amerasfit)
 S3method(summary, amerasfit)
 S3method(print, summary.amerasfit)
 S3method(traceplot, amerasfit)
 S3method(print, amerasfit)
 S3method(confint, amerasfit)
+S3method(add_confint, amerasfit)
 S3method(dose_lrt, amerasfit)
 S3method(included_realizations, amerasfit)
 S3method(convergence, amerasfit)
 S3method(Rhat, amerasfit)
 S3method(residuals, amerasfit)
 S3method(plot, amerasfit)
-S3method(summary_table, amerasfit)
 S3method(vcov, amerasfit)

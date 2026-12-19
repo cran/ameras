@@ -1,8 +1,7 @@
 # gaussian snapshot: RC
 
-    structure(list(RC = c(-0.859644829141104, 0.412396141643607, 
-    0.192379759719246, 1.10074804303578)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared", "sigma"))
+    c("(Intercept)" = -0.859644829141104, dose = 0.412396141643607,
+    dose_squared = 0.192379759719246, sigma = 1.10074804303578)
 
 ---
 
@@ -19,7 +18,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1     RC  (Intercept)    -0.86 0.035    -0.93    -0.79
@@ -29,9 +28,8 @@
 
 # gaussian snapshot: ERC
 
-    structure(list(ERC = c(-0.857590768586508, 0.407372444065381, 
-    0.19375103179669, 1.09986471318972)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared", "sigma"))
+    c("(Intercept)" = -0.857590768586508, dose = 0.407372444065381,
+    dose_squared = 0.19375103179669, sigma = 1.09986471318972)
 
 ---
 
@@ -49,7 +47,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1    ERC  (Intercept)    -0.86 0.035    -0.93    -0.79
@@ -59,9 +57,8 @@
 
 # gaussian snapshot: MCML
 
-    structure(list(MCML = c(-0.863286201325093, 0.48796776533509, 
-    0.148289235834366, 1.15104527636048)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared", "sigma"))
+    c("(Intercept)" = -0.863286201325093, dose = 0.48796776533509,
+    dose_squared = 0.148289235834366, sigma = 1.15104527636048)
 
 ---
 
@@ -78,7 +75,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1   MCML  (Intercept)    -0.86 0.037    -0.94    -0.79
@@ -88,9 +85,8 @@
 
 # gaussian snapshot: FMA
 
-    structure(list(FMA = c(-0.863778905799158, 0.490749307581192, 
-    0.146947464269109, 1.1511772699684)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared", "sigma"))
+    c("(Intercept)" = -0.863778905799158, dose = 0.490749307581192,
+    dose_squared = 0.146947464269109, sigma = 1.1511772699684)
 
 ---
 
@@ -108,7 +104,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1    FMA  (Intercept)    -0.86 0.037    -0.94    -0.79
@@ -118,31 +114,30 @@
 
 # gaussian snapshot: BMA
 
-    structure(list(BMA = c(-0.861039230169073, 0.487861545224281, 
-    0.14629264262881, 1.15221514057702)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared", "sigma"))
+    c("(Intercept)" = -0.865545198845152, dose = 0.492414885648207,
+    dose_squared = 0.146708521506299, sigma = 1.15277372803488)
 
 ---
 
-    c("(Intercept)" = 0.0418836048547209, dose = 0.0483052036046024, 
-    dose_squared = 0.0134316186907068, sigma = 0.0152618089835416
+    c("(Intercept)" = 0.0368031703083119, dose = 0.0516043236200789, 
+    dose_squared = 0.0127048298740318, sigma = 0.0153933895529918
     )
 
 ---
 
-    structure(list(lower = c(-0.932181495784226, 0.399744498981121, 
-    0.116521528523675, 1.12572933691506), upper = c(-0.772456861961563, 
-    0.589715462876947, 0.168357634915395, 1.18362357773664)), class = "data.frame", row.names = c("(Intercept)", 
+    structure(list(lower = c(-0.937106350969412, 0.392982996857579, 
+    0.119102751044606, 1.12302748079812), upper = c(-0.792957941271946, 
+    0.595296000218073, 0.170089894885922, 1.18291221306613)), class = "data.frame", row.names = c("(Intercept)", 
     "dose", "dose_squared", "sigma"))
 
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit, max_rhat = 1.2, min_n_eff = 300)
     Output
-        Method         Term Estimate    SE CI.lower CI.upper Rhat n.eff
-      1    BMA  (Intercept)    -0.86 0.042    -0.93    -0.77 0.99   100
-      2    BMA         dose     0.49 0.048     0.40     0.59 1.05    56
-      3    BMA dose_squared     0.15 0.013     0.12     0.17 1.17    32
-      4    BMA        sigma     1.15 0.015     1.13     1.18 1.00   210
+        Method         Term Estimate    SE CI.lower CI.upper
+      1    BMA  (Intercept)    -0.87 0.037    -0.94    -0.79
+      2    BMA         dose     0.49 0.052     0.39     0.60
+      3    BMA dose_squared     0.15 0.013     0.12     0.17
+      4    BMA        sigma     1.15 0.015     1.12     1.18
 

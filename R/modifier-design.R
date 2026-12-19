@@ -78,36 +78,10 @@ parse_modifier_formula <- function(expr) {
 
 
 parse_legacy_modifier <- function(expr, env = parent.frame()) {
-  if (is.call(expr)) {
-    fn <- call_name(expr)
-    if (fn %in% c("*", ":", "^")) {
-      stop(
-        "Interactions in modifier are not currently supported. ",
-        "Please create interaction terms manually as new columns in your ",
-        "data frame before calling ameras(). ",
-        "For example: data$M1M2 <- data$M1 * data$M2",
-        call. = FALSE
-      )
-    }
-  }
-
-  vars <- all.vars(expr)
-  if (!length(vars)) {
-    return(new_modifier_info())
-  }
-
-  lifecycle::deprecate_warn(
+  lifecycle::deprecate_stop(
     when = "0.5.0",
-    what = "dose(modifier = 'M1 + M2')",
-    details = "Use formula modifier syntax, e.g. dose(..., modifier = ~ M1 + M2).",
-    user_env = env
-  )
-
-  new_modifier_info(
-    source_vars = vars,
-    coding = "legacy",
-    design_vars = vars,
-    parameter_names = vars
+    what = I("Non-formula effect-modifier syntax in `dose()`"),
+    details = "Use formula modifier syntax, e.g. dose(..., modifier = ~ M1 + M2)."
   )
 }
 
@@ -132,7 +106,7 @@ encode_modifier_variable <- function(x, var) {
     lv <- levels(x)
     if (length(lv) < 2) {
       stop(
-        "ERROR: modifier variable ",
+        "modifier variable ",
         var,
         " must have at least two levels.",
         call. = FALSE
@@ -169,7 +143,7 @@ encode_modifier_variable <- function(x, var) {
   }
 
   stop(
-    "ERROR: modifier variable ",
+    "modifier variable ",
     var,
     " must be binary numeric/logical or a factor.",
     call. = FALSE
@@ -213,19 +187,22 @@ prepare_modifier_inputs <- function(data, modifier_info) {
     ))
   }
 
-  if (identical(modifier_info$coding, "legacy")) {
-    modifier_info$design_vars <- modifier_info$source_vars
-    modifier_info$parameter_names <- modifier_info$source_vars
-    return(list(
-      data = data,
-      modifier_info = modifier_info,
-      design_vars = modifier_info$design_vars
-    ))
-  }
-
   encoded <- lapply(
     modifier_info$source_vars,
-    function(var) encode_modifier_variable(data[[var]], var)
+    function(var) {
+      x <- data[[var]]
+      fitted_levels <- modifier_info$levels[[var]]
+      # Use the fitted reference level even if the caller reordered levels.
+      if (is.factor(x) && setequal(levels(x), fitted_levels)) {
+        x <- factor(x, levels = fitted_levels)
+      }
+      result <- encode_modifier_variable(x, var)
+      if (!is.null(fitted_levels) && !identical(result$levels, fitted_levels)) {
+        stop("modifier variable ", var, " has different levels than in the fit.",
+             call. = FALSE)
+      }
+      result
+    }
   )
   names(encoded) <- modifier_info$source_vars
 
@@ -235,6 +212,12 @@ prepare_modifier_inputs <- function(data, modifier_info) {
     n_design_vars,
     existing = modifier_info$design_vars
   )
+  conflicts <- intersect(setdiff(design_vars, modifier_info$source_vars), names(data))
+  if (length(conflicts)) {
+    stop("Generated modifier column(s) conflict with input columns: ",
+         paste(conflicts, collapse = ", "), ". Please rename the conflicting columns.",
+         call. = FALSE)
+  }
   levels <- vector("list", length(modifier_info$source_vars))
   names(levels) <- modifier_info$source_vars
   parameter_names <- character(n_design_vars)
@@ -327,6 +310,36 @@ modifier_dose_names <- function(
     out <- c(out, paste0("dose_squared:", m_names))
   }
   out
+}
+
+
+modifier_dose_design <- function(data, dose.col, model) {
+  dose <- data[, dose.col]
+  basis <- if (identical(model$doseRRmod, "LINEXP")) {
+    cbind(dose, dose)
+  } else if (model$deg == 2) {
+    cbind(dose, dose^2)
+  } else {
+    matrix(dose, ncol = 1L)
+  }
+  design <- basis
+  if (!is.null(model$M)) {
+    modifiers <- as.matrix(data[, model$M, drop = FALSE])
+    if (modifier_is_group_coded(model$modifier_info)) {
+      groups <- cbind(1 - rowSums(modifiers), modifiers)
+      design <- do.call(cbind, lapply(seq_len(ncol(groups)), function(j) {
+        sweep(basis, 1, groups[, j], "*")
+      }))
+    } else {
+      design <- do.call(cbind, c(list(basis), lapply(seq_len(ncol(basis)), function(j) {
+        sweep(modifiers, 1, basis[, j], "*")
+      })))
+    }
+  }
+  colnames(design) <- modifier_dose_names(
+    model$doseRRmod, model$deg, data, model$M, model$modifier_info
+  )
+  design
 }
 
 

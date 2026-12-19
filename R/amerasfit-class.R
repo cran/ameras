@@ -6,11 +6,21 @@ new_amerasfit <- function(x = list()) {
   )
 }
 
+
+nobs.amerasfit <- function(object, ...) {
+  chkDots(...)
+
+  object$num.rows
+}
+
+
 vcov.amerasfit <- function(
   object,
   methods = c("RC", "ERC", "MCML", "FMA", "BMA"),
   ...
 ) {
+  chkDots(...)
+
   methods <- match.arg(
     methods,
     c("RC", "ERC", "MCML", "FMA", "BMA"),
@@ -46,6 +56,8 @@ convergence.amerasfit <- function(
   warn = FALSE,
   ...
 ) {
+  chkDots(...)
+
   methods <- match.arg(
     methods,
     c("RC", "ERC", "MCML", "FMA", "BMA"),
@@ -69,7 +81,7 @@ convergence.amerasfit <- function(
     stop("None of the requested methods were run")
   }
 
-  resolved_data <- NULL
+  resolved <- NULL
   rows <- lapply(available, function(method_name) {
     method_fit <- object[[method_name]]
     fit_diag <- if (isTRUE(recompute)) {
@@ -79,14 +91,18 @@ convergence.amerasfit <- function(
     }
 
     if (is.null(fit_diag)) {
-      if (is.null(resolved_data)) {
-        resolved_data <<- resolve_data(object, data)
+      check_transform(
+        object$transform, object$transform.jacobian,
+        method_fit$optim$par, object$other.args
+      )
+      if (is.null(resolved)) {
+        resolved <<- resolve_fit_data(object, data)
       }
       fit_diag <- compute_fit_gradient_diagnostics(
-        object = object,
+        object = resolved$object,
         method_name = method_name,
         method_fit = method_fit,
-        data = resolved_data
+        data = resolved$data
       )
     }
 
@@ -210,9 +226,15 @@ print_row_info <- function(row_info, detailed = TRUE) {
 
 
 print.amerasfit <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  chkDots(...)
+
   object0 <- x[intersect(names(x), c("RC", "ERC", "MCML", "FMA", "BMA"))]
 
-  coefs <- coef.amerasfit(x, ...)
+  coefs <- coef.amerasfit(x)
+  if (is.null(dim(coefs))) {
+    coefs <- data.frame(coefs, check.names = FALSE)
+    names(coefs) <- names(object0)
+  }
 
   runtime_table <- runtime_table_from_methods(object0)
   total_runtime <- total_runtime_seconds(runtime_table)
@@ -243,10 +265,16 @@ print.amerasfit <- function(x, digits = max(3, getOption("digits") - 3), ...) {
 
 
 coef.amerasfit <- function(object, ...) {
+  chkDots(...)
+
   object <- object[intersect(
     names(object),
     c("RC", "ERC", "MCML", "FMA", "BMA")
   )]
+
+  if (length(object) == 1L) {
+    return(object[[1L]]$coefficients)
+  }
 
   bma <- ("BMA" %in% names(object))
 
@@ -271,37 +299,18 @@ coef.amerasfit <- function(object, ...) {
   res
 }
 
-print_confint <- function(object, digits = max(3, getOption("digits") - 3)) {
-  methods_present <- intersect(
-    names(object),
-    c("RC", "ERC", "MCML", "FMA", "BMA")
-  )
-
-  for (m in methods_present) {
-    if (is.null(object[[m]]$CI)) {
-      next()
-    }
-
-    cat(m, "confidence intervals:\n\n")
-    print(
-      format(object[[m]]$CI[, c("lower", "upper")], digits = digits),
-      row.names = TRUE
-    )
-    cat("\n")
-  }
-
-  invisible(object)
-}
-
 summary.amerasfit <- function(object, ...) {
+  chkDots(...)
+
   object0 <- object[intersect(
     names(object),
     c("RC", "ERC", "MCML", "FMA", "BMA")
   )]
 
   bma <- ("BMA" %in% names(object0))
+  has_ci <- any(vapply(object0, function(x) !is.null(x$CI), logical(1)))
 
-  summary_table <- do.call(
+  coefficient_table <- do.call(
     "rbind",
     lapply(1:length(object0), function(i) {
       y <- object0[[i]]
@@ -318,11 +327,13 @@ summary.amerasfit <- function(object, ...) {
         SE = se
       )
 
-      if (object$CI.computed) {
+      if (has_ci) {
         CI <- y$CI
         CI.lower <- CI.upper <- coef * NA
-        CI.lower[match(rownames(CI), names(coef))] <- CI$lower
-        CI.upper[match(rownames(CI), names(coef))] <- CI$upper
+        if (!is.null(CI)) {
+          CI.lower[match(rownames(CI), names(coef))] <- CI$lower
+          CI.upper[match(rownames(CI), names(coef))] <- CI$upper
+        }
 
         res <- cbind(
           res,
@@ -351,14 +362,20 @@ summary.amerasfit <- function(object, ...) {
   ans <- list(
     call = object$call,
     row_info = row_info_from_amerasfit(object),
-    summary_table = summary_table,
+    coefficients = coefficient_table,
     runtime_table = runtime_table,
-    total_runtime_seconds = total_runtime,
-    CI.computed = object$CI.computed
+    total_runtime_seconds = total_runtime
   )
 
   class(ans) <- "summary.amerasfit"
   return(ans)
+}
+
+
+coef.summary.amerasfit <- function(object, ...) {
+  chkDots(...)
+
+  object$coefficients
 }
 
 
@@ -367,6 +384,8 @@ print.summary.amerasfit <- function(
   digits = max(3, getOption("digits") - 3),
   ...
 ) {
+  chkDots(...)
+
   cat("Call:\n")
   print(x$call)
 
@@ -391,12 +410,12 @@ print.summary.amerasfit <- function(
   print(format(x$runtime_table, digits = digits, nsmall = 1), row.names = FALSE)
 
   cat("\nSummary of coefficients by method:\n\n")
-  print(format(x$summary_table, digits = digits, nsmall = 2), row.names = FALSE)
+  print(format(x$coefficients, digits = digits, nsmall = 2), row.names = FALSE)
 
-  if (!x$CI.computed) {
+  if (!all(c("CI.lower", "CI.upper") %in% names(x$coefficients))) {
     cat(
       "\nNote: confidence intervals not yet computed.",
-      "Use confint() to add them.\n"
+      "Use add_confint() to add them.\n"
     )
   }
 
@@ -407,6 +426,8 @@ print.summary.amerasfit <- function(
 Rhat <- function(x, ...) UseMethod("Rhat")
 
 Rhat.amerasfit <- function(x, ...) {
+  chkDots(...)
+
   if (is.null(x$BMA)) {
     stop("BMA not present in fitted object")
   }
@@ -416,6 +437,8 @@ Rhat.amerasfit <- function(x, ...) {
 included_realizations <- function(x, ...) UseMethod("included_realizations")
 
 included_realizations.amerasfit <- function(x, methods = c("FMA", "BMA"), ...) {
+  chkDots(...)
+
   methods <- match.arg(methods, several.ok = TRUE)
 
   available <- intersect(methods, names(x)[names(x) %in% c("FMA", "BMA")])
@@ -453,35 +476,24 @@ traceplot.amerasfit <- function(
     )
   } else {
     stop(
-      "ERROR: traceplot() requires BMA output in the provided 'amerasfit' object."
+      "traceplot() requires BMA output in the provided 'amerasfit' object."
     )
   }
 }
 
 
-confint.amerasfit <- function(
+add_confint <- function(object, ...) UseMethod("add_confint")
+
+
+compute_and_attach_confint <- function(
   object,
   parm = "dose",
   level = 0.95,
   type = c("proflik", "percentile"),
-  maxit.profCI = 20,
-  tol.profCI = 1e-2,
-  data = NULL,
-  force = FALSE,
-  print = TRUE,
-  digits = max(3, getOption("digits") - 3),
-  ...
+  maxit.profCI = 100,
+  tol.profCI = 1e-6,
+  data = NULL
 ) {
-  # Check if CIs have already been computed
-  if (object$CI.computed && !force) {
-    message(
-      "Confidence intervals have already been computed for this object. ",
-      "Returning the object unchanged. Use force=TRUE to recompute."
-    )
-    print_confint(object, digits = digits)
-    return(invisible(object))
-  }
-
   # Validate level
   if (!is.numeric(level) || length(level) != 1 || level <= 0 || level >= 1) {
     stop("level must be a single numeric value between 0 and 1")
@@ -491,23 +503,49 @@ confint.amerasfit <- function(
     names(object),
     c("RC", "ERC", "MCML", "FMA", "BMA")
   )]
+  if (!length(fitobj)) {
+    stop("No fitted methods found in object")
+  }
 
-  res <- NULL
-  for (it in 1:length(fitobj)) {
+  # Check every fitted method group before starting potentially costly CIs.
+  # Match groups separately to preserve partial matching and NULL defaults.
+  ci_choices <- list(
+    likelihood = c("wald.orig", "wald.transformed", "proflik"),
+    sample = c("percentile", "hpd")
+  )
+  ci_methods <- list(
+    likelihood = intersect(names(fitobj), c("RC", "ERC", "MCML")),
+    sample = intersect(names(fitobj), c("FMA", "BMA"))
+  )
+  ci_types <- lapply(ci_choices, function(choices) {
+    tryCatch(
+      match.arg(type, choices = choices, several.ok = TRUE),
+      error = function(e) character()
+    )
+  })
+  for (group in names(ci_methods)) {
+    if (length(ci_methods[[group]]) && length(ci_types[[group]]) != 1L) {
+      stop(
+        "Exactly one CI type must be specified for ",
+        paste(ci_methods[[group]], collapse = ", "),
+        ". Choose ", paste(sprintf('"%s"', ci_choices[[group]]), collapse = " or "), ".",
+        if (all(lengths(ci_methods) > 0L)) {
+          paste0(
+            " For mixed-method fits, supply one type for each group, e.g. ",
+            'type = c("wald.orig", "percentile").'
+          )
+        },
+        call. = FALSE
+      )
+    }
+  }
+
+  for (it in seq_along(fitobj)) {
     method <- names(fitobj)[it]
     ci_timer <- start_runtime_timer()
 
     if (method %in% c("FMA", "BMA")) {
-      type.i <- match.arg(
-        type,
-        choices = c("percentile", "hpd"),
-        several.ok = TRUE
-      )
-      if (length(type.i) != 1) {
-        stop(
-          "ERROR: Exactly one CI type (either 'percentile' or 'hpd') for FMA and/or BMA should be specified"
-        )
-      }
+      type.i <- ci_types$sample
 
       if (method == "BMA") {
         pars <- names(fitobj[[it]]$coefficients)
@@ -539,16 +577,7 @@ confint.amerasfit <- function(
       }
     } else {
       # RC, ERC, MCML
-      type.i <- match.arg(
-        type,
-        choices = c("wald.orig", "wald.transformed", "proflik"),
-        several.ok = TRUE
-      )
-      if (length(type.i) != 1) {
-        stop(
-          "ERROR: Exactly one CI type (one of 'proflik', 'wald.orig', or 'wald.transformed') for RC, ERC, and/or MCML should be specified"
-        )
-      }
+      type.i <- ci_types$likelihood
       if (!is.null(parm) && type.i != "proflik") {
         #warning("parm is only used when method='proflik' and will be ignored")
       }
@@ -565,17 +594,18 @@ confint.amerasfit <- function(
         object[[method]]$CI <- compute_wald_CI(
           method_fit = fitobj[[it]],
           transform = object$transform,
+          transform.jacobian = object$transform.jacobian,
           level = level,
           type = "transformed",
           other.args = object$other.args
         )
       } else if (type.i == "proflik") {
-        resolved_data <- resolve_data(object, data)
+        resolved <- resolve_fit_data(object, data)
         object[[method]]$CI <- compute_proflik_CI(
           method_fit = fitobj[[it]],
-          object = object,
+          object = resolved$object,
           method_name = method,
-          data = resolved_data,
+          data = resolved$data,
           parm = parm,
           level = level,
           maxit.profCI = maxit.profCI,
@@ -583,7 +613,7 @@ confint.amerasfit <- function(
           optim.method = object$model$optim.method,
           control = object$model$control
         )
-        rm(resolved_data)
+        rm(resolved)
       }
     }
 
@@ -593,20 +623,123 @@ confint.amerasfit <- function(
     )
   }
 
-  object$CI.computed <- TRUE
-  if (print) {
-    print_confint(object, digits = digits)
-  }
   invisible(object)
 }
 
-summary_table <- function(object, ...) UseMethod("summary_table")
 
-summary_table.amerasfit <- function(object, ...) {
-  summ <- summary(object, ...)
-  return(summ$summary_table)
+add_confint.amerasfit <- function(
+  object,
+  parm = "dose",
+  level = 0.95,
+  type = c("proflik", "percentile"),
+  maxit.profCI = 100,
+  tol.profCI = 1e-6,
+  data = NULL,
+  ...
+) {
+  dots_call <- match.call(expand.dots = FALSE)$...
+  if ("force" %in% names(dots_call)) {
+    stop(
+      "`force` is no longer supported; `add_confint()` always computes ",
+      "and attaches the requested intervals.",
+      call. = FALSE
+    )
+  }
+  chkDots(...)
+
+  compute_and_attach_confint(
+    object = object,
+    parm = parm,
+    level = level,
+    type = type,
+    maxit.profCI = maxit.profCI,
+    tol.profCI = tol.profCI,
+    data = data
+  )
 }
 
+
+format_confint_bounds <- function(object, level) {
+  methods_present <- intersect(
+    names(object),
+    c("RC", "ERC", "MCML", "FMA", "BMA")
+  )
+  alpha <- (1 - level) / 2
+  probabilities <- c(alpha, 1 - alpha)
+  column_names <- paste(
+    format(
+      100 * probabilities,
+      trim = TRUE,
+      scientific = FALSE,
+      digits = 3
+    ),
+    "%"
+  )
+
+  result <- lapply(methods_present, function(method) {
+    bounds <- as.matrix(
+      object[[method]]$CI[, c("lower", "upper"), drop = FALSE]
+    )
+    colnames(bounds) <- column_names
+    bounds
+  })
+  names(result) <- methods_present
+
+  if (length(result) == 1L) result[[1L]] else result
+}
+
+
+confint.amerasfit <- function(
+  object,
+  parm = "dose",
+  level = 0.95,
+  type = c("proflik", "percentile"),
+  maxit.profCI = 100,
+  tol.profCI = 1e-6,
+  data = NULL,
+  ...
+) {
+  matched_call <- match.call(expand.dots = FALSE)
+  dots_call <- matched_call$...
+  if ("force" %in% names(dots_call)) {
+    stop(
+      "`force` is no longer supported; `confint()` always computes the ",
+      "requested intervals.",
+      call. = FALSE
+    )
+  }
+  printing_args <- intersect(
+    names(dots_call),
+    c("print", "digits")
+  )
+  if (length(printing_args)) {
+    stop(
+      paste0(
+        "`",
+        paste(printing_args, collapse = "`, `"),
+        "` ",
+        if (length(printing_args) == 1L) "is" else "are",
+        " not supported by `confint()`. ",
+        "Assign its result to suppress display, or use ",
+        "`print(confint(...), digits = ...)` to format the bounds."
+      ),
+      call. = FALSE
+    )
+  }
+  chkDots(...)
+
+  object_with_confint <- compute_and_attach_confint(
+    object = object,
+    parm = parm,
+    level = level,
+    type = type,
+    maxit.profCI = maxit.profCI,
+    tol.profCI = tol.profCI,
+    data = data
+  )
+
+  format_confint_bounds(object_with_confint, level = level)
+}
 
 compute_residuals <- function(
   object,
@@ -698,46 +831,7 @@ compute_residuals <- function(
     }
   } else if (m$family == "prophaz") {
     if (type == "schoenfeld") {
-      if (m$doseRRmod == "LINEXP") {
-        dose_mat <- cbind(
-          resolved_data[, dose.col],
-          resolved_data[, dose.col]
-        )
-        colnames(dose_mat) <- c("dose_linear", "dose_exponential")
-      } else if (m$deg == 2) {
-        dose_mat <- cbind(
-          resolved_data[, dose.col],
-          resolved_data[, dose.col]^2
-        )
-        colnames(dose_mat) <- c("dose", "dose_squared")
-      } else {
-        dose_mat <- matrix(resolved_data[, dose.col], ncol = 1)
-        colnames(dose_mat) <- "dose"
-      }
-
-      # Modifier columns: observed M * D values
-      if (!is.null(m$M)) {
-        M_mat <- as.matrix(resolved_data[, m$M, drop = FALSE])
-        M_names <- m$M_names
-
-        if (m$doseRRmod == "LINEXP") {
-          mod_lin <- sweep(M_mat, 1, resolved_data[, dose.col], "*")
-          mod_exp <- sweep(M_mat, 1, resolved_data[, dose.col], "*")
-          colnames(mod_lin) <- paste0("dose_linear:", M_names)
-          colnames(mod_exp) <- paste0("dose_exponential:", M_names)
-          dose_mat <- cbind(dose_mat, mod_lin, mod_exp)
-        } else if (m$deg == 2) {
-          mod_lin <- sweep(M_mat, 1, resolved_data[, dose.col], "*")
-          mod_sq <- sweep(M_mat, 1, resolved_data[, dose.col]^2, "*")
-          colnames(mod_lin) <- paste0("dose:", M_names)
-          colnames(mod_sq) <- paste0("dose_squared:", M_names)
-          dose_mat <- cbind(dose_mat, mod_lin, mod_sq)
-        } else {
-          mod_lin <- sweep(M_mat, 1, resolved_data[, dose.col], "*")
-          colnames(mod_lin) <- paste0("dose:", M_names)
-          dose_mat <- cbind(dose_mat, mod_lin)
-        }
-      }
+      dose_mat <- modifier_dose_design(resolved_data, dose.col, m)
 
       if (!is.null(m$X)) {
         X_mat <- resolved_data[, m$X, drop = FALSE]
@@ -750,11 +844,11 @@ compute_residuals <- function(
         dose_mat
       }
 
-      vcov.mat <- object[[method]]$vcov[
-        colnames(covariates),
-        colnames(covariates),
-        drop = FALSE
-      ]
+      vcov.mat <- if (scaled.schoenfeld) {
+        object[[method]]$vcov[
+          colnames(covariates), colnames(covariates), drop = FALSE
+        ]
+      } else NULL
 
       sf <- compute_schoenfeld_residuals(
         exit = resolved_data[, m$exit],
@@ -782,6 +876,8 @@ residuals.amerasfit <- function(
   scaled.schoenfeld = TRUE,
   ...
 ) {
+  chkDots(...)
+
   if (is.null(type)) {
     if (object$model$family == "prophaz") {
       type <- "schoenfeld"
@@ -811,7 +907,9 @@ residuals.amerasfit <- function(
     stop("Method '", method, "' not present in fitted object")
   }
 
-  resolved_data <- resolve_data(object, data = data)
+  resolved <- resolve_fit_data(object, data)
+  object <- resolved$object
+  resolved_data <- resolved$data
 
   if (is.null(dose.col)) {
     dose.col <- select_dose_col(object, method, resolved_data)
@@ -900,7 +998,8 @@ plot.amerasfit <- function(
     ask <- prod(par("mfcol")) < n_panels && dev.interactive()
   }
 
-  resolved_data <- resolve_data(x, data = data)
+  resolved <- resolve_fit_data(x, data)
+  resolved_data <- resolved$data
 
   id.n <- min(id.n, nrow(resolved_data))
 
@@ -912,7 +1011,7 @@ plot.amerasfit <- function(
   # Precompute for all methods before plotting
   precomputed <- lapply(available, function(method) {
     if (is.null(dose.col)) {
-      dose.col <- select_dose_col(x, method, resolved_data)
+      dose.col <- select_dose_col(resolved$object, method, resolved_data)
       dose.col.plot <- if (dose.col == "rcdose_ameras") {
         "mean of realizations"
       } else {
@@ -923,13 +1022,13 @@ plot.amerasfit <- function(
     }
 
     fitted_vals <- compute_fitted(
-      x,
+      resolved$object,
       method = method,
       data = resolved_data,
       dose.col = dose.col
     )
     resids <- compute_residuals(
-      object = x,
+      object = resolved$object,
       method = method,
       type = type,
       resolved_data = resolved_data,

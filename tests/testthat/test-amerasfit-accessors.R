@@ -1,5 +1,134 @@
 # Fast tests for small amerasfit accessors that do not need model fitting.
 
+test_that("public methods warn about unused dots", {
+  timing <- ameras:::new_method_timing(
+    fit = ameras:::new_runtime_phase(cpu = 0)
+  )
+  ci <- data.frame(lower = 0.8, upper = 1.2, row.names = "dose")
+  method_fit <- list(
+    coefficients = c(dose = 1),
+    sd = c(dose = 0.1),
+    vcov = matrix(0.01, dimnames = list("dose", "dose")),
+    CI = ci,
+    timing = timing
+  )
+  fit <- ameras:::new_amerasfit(list(
+    call = quote(ameras(Y ~ dose(D), data = dat)),
+    num.rows = 1L,
+    num.rows.original = 1L,
+    num.realizations = 1L,
+    model = list(family = "gaussian"),
+    RC = method_fit,
+    FMA = c(method_fit, list(included.realizations = 1L)),
+    BMA = c(
+      method_fit,
+      list(
+        included.realizations = 1L,
+        Rhat = data.frame(Rhat = 1, n.eff = 100, row.names = "dose")
+      )
+    )
+  ))
+  # Older supported R versions emit the same chkDots() warning text without
+  # attaching the chkDotsWarning class. Match the message so the test verifies
+  # that unused dots are reported consistently across R versions.
+  count_unused_dots_warnings <- function(expr) {
+    n <- 0L
+    withCallingHandlers(
+      force(expr),
+      warning = function(cnd) {
+        if (grepl("extra argument", conditionMessage(cnd), fixed = TRUE)) {
+          n <<- n + 1L
+          invokeRestart("muffleWarning")
+        }
+      }
+    )
+    n
+  }
+  expect_unused_dots_warning <- function(expr) {
+    expect_warning(expr, "extra argument")
+  }
+
+  expect_unused_dots_warning(vcov(fit, typo = TRUE))
+  expect_unused_dots_warning(coef(fit, typo = TRUE))
+  expect_unused_dots_warning(nobs(fit, typo = TRUE))
+  expect_unused_dots_warning(summary(fit, typo = TRUE))
+  expect_identical(
+    count_unused_dots_warnings(coef(summary(fit), typo = TRUE)),
+    1L
+  )
+  expect_unused_dots_warning(Rhat(fit, typo = TRUE))
+  expect_unused_dots_warning(included_realizations(fit, typo = TRUE))
+  rc_fit <- fit
+  rc_fit$FMA <- NULL
+  rc_fit$BMA <- NULL
+  expect_unused_dots_warning(
+    capture.output(add_confint(
+      rc_fit,
+      type = "wald.orig",
+      typo = TRUE
+    ))
+  )
+  expect_identical(
+    count_unused_dots_warnings(capture.output(print(fit, typo = TRUE))),
+    1L
+  )
+  expect_identical(
+    count_unused_dots_warnings(capture.output(print(summary(fit), typo = TRUE))),
+    1L
+  )
+
+  expect_unused_dots_warning(
+    expect_error(
+      convergence(fit, methods = "FMA", typo = TRUE),
+      "available for RC, ERC, and MCML"
+    )
+  )
+  expect_unused_dots_warning(
+    expect_error(
+      residuals(fit, type = "schoenfeld", typo = TRUE),
+      "schoenfeld residuals not supported"
+    )
+  )
+  expect_unused_dots_warning(
+    expect_error(
+      dose_lrt(fit, methods = "FMA", typo = TRUE),
+      "supports RC, ERC, and MCML"
+    )
+  )
+})
+
+test_that("nobs returns the number of rows used for fitting", {
+  fit <- ameras:::new_amerasfit(list(
+    num.rows = 7L,
+    num.rows.original = 10L,
+    na.action = structure(c(2L, 5L), class = "omit")
+  ))
+
+  expect_identical(nobs(fit), 7L)
+})
+
+test_that("coef simplifies one fitted method to a named vector", {
+  rc_coef <- c("(Intercept)" = -0.5, dose = 0.25)
+  erc_coef <- c("(Intercept)" = -0.4, dose = 0.2)
+
+  one_method <- ameras:::new_amerasfit(list(
+    RC = list(coefficients = rc_coef)
+  ))
+  multiple_methods <- ameras:::new_amerasfit(list(
+    RC = list(coefficients = rc_coef),
+    ERC = list(coefficients = erc_coef)
+  ))
+
+  expect_identical(coef(one_method), rc_coef)
+
+  multiple_coef <- coef(multiple_methods)
+  expect_s3_class(multiple_coef, "data.frame")
+  expect_named(multiple_coef, c("RC", "ERC"))
+  expect_identical(rownames(multiple_coef), names(rc_coef))
+  expect_identical(multiple_coef$RC, unname(rc_coef))
+  expect_identical(multiple_coef$ERC, unname(erc_coef))
+})
+
 test_that("Rhat returns BMA convergence diagnostics", {
   diagnostics <- data.frame(
     Rhat = c(1.01, 1.02),
@@ -121,9 +250,8 @@ test_that("traceplot forwards BMA samples and plotting arguments", {
 })
 
 test_that("confint validates method-specific inputs and empty sample output", {
-  empty_fit <- ameras:::new_amerasfit(list(CI.computed = FALSE))
+  empty_fit <- ameras:::new_amerasfit(list())
   fma_fit <- ameras:::new_amerasfit(list(
-    CI.computed = FALSE,
     FMA = list(
       coefficients = c(dose = 1),
       samples = matrix(
@@ -135,7 +263,6 @@ test_that("confint validates method-specific inputs and empty sample output", {
     )
   ))
   rc_fit <- ameras:::new_amerasfit(list(
-    CI.computed = FALSE,
     transform = NULL,
     other.args = list(),
     model = list(family = "gaussian"),
@@ -149,25 +276,24 @@ test_that("confint validates method-specific inputs and empty sample output", {
     )
   ))
 
-  # confint() has separate allowed interval types for sampling-based methods
+  # add_confint() has separate allowed interval types for sampling-based methods
   # (FMA/BMA) and likelihood/optimization-based methods (RC/ERC/MCML).
   expect_error(
-    confint(empty_fit, level = 1, print = FALSE),
+    add_confint(empty_fit, level = 1),
     "level must be a single numeric value between 0 and 1"
   )
   expect_error(
-    confint(fma_fit, type = c("percentile", "hpd"), print = FALSE),
+    add_confint(fma_fit, type = c("percentile", "hpd")),
     "Exactly one CI type .* for FMA"
   )
   expect_error(
-    confint(rc_fit, type = c("wald.orig", "proflik"), print = FALSE),
+    add_confint(rc_fit, type = c("wald.orig", "proflik")),
     "Exactly one CI type .* for RC"
   )
 
-  # If all FMA realizations were excluded upstream, confint() should warn and
+  # If all FMA realizations were excluded upstream, add_confint() should warn and
   # return NA interval bounds rather than failing on the missing sample matrix.
   no_samples_fit <- ameras:::new_amerasfit(list(
-    CI.computed = FALSE,
     FMA = list(
       coefficients = c(dose = 1),
       samples = NULL,
@@ -176,11 +302,10 @@ test_that("confint validates method-specific inputs and empty sample output", {
   ))
   fit_ci <- NULL
   expect_warning(
-    fit_ci <- confint(no_samples_fit, type = "percentile", print = FALSE),
+    fit_ci <- add_confint(no_samples_fit, type = "percentile"),
     "No samples available"
   )
 
-  expect_true(fit_ci$CI.computed)
   expect_identical(rownames(fit_ci$FMA$CI), "dose")
   expect_true(all(is.na(fit_ci$FMA$CI$lower)))
   expect_true(all(is.na(fit_ci$FMA$CI$upper)))

@@ -29,9 +29,9 @@ Traceplots and posterior density plots.
 \code{\link[MCMCvis]{MCMCtrace}}
 }
 \examples{
-\donttest{
-   data(data, package="ameras")
-   fit <- ameras(Y.gaussian~dose(V1:V10), data, methods="BMA")
+\donttest{% slow
+   fit <- ameras(Y.gaussian~dose(V1:V10), data = ameras_simulated,
+                 methods="BMA")
    traceplot(fit)
 }
 }

@@ -1,7 +1,7 @@
 # clogit snapshot: RC
 
-    structure(list(RC = c(0.636933079842829, -0.0469518747182343)), class = "data.frame", row.names = c("dose", 
-    "dose_squared"))
+    c(dose = 0.636933079842829, dose_squared = -0.0469518747182343
+    )
 
 ---
 
@@ -17,7 +17,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1     RC         dose    0.637 0.099     0.44   0.8318
@@ -25,8 +25,8 @@
 
 # clogit snapshot: ERC
 
-    structure(list(ERC = c(0.211216746541785, 0.0529938610513979)), class = "data.frame", row.names = c("dose", 
-    "dose_squared"))
+    c(dose = 0.211216746541785, dose_squared = 0.0529938610513979
+    )
 
 ---
 
@@ -42,7 +42,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate     SE CI.lower CI.upper
       1    ERC         dose    0.211 0.0353    0.142     0.28
@@ -50,9 +50,8 @@
 
 # clogit snapshot: MCML
 
-    structure(list(MCML = c(0.668032212804173, -0.056784395590818
-    )), class = "data.frame", row.names = c("dose", "dose_squared"
-    ))
+    c(dose = 0.668032212804173, dose_squared = -0.056784395590818
+    )
 
 ---
 
@@ -68,7 +67,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1   MCML         dose    0.668 0.098    0.476    0.860
@@ -76,9 +75,8 @@
 
 # clogit snapshot: FMA
 
-    structure(list(FMA = c(0.665505653115859, -0.0562187934345348
-    )), class = "data.frame", row.names = c("dose", "dose_squared"
-    ))
+    c(dose = 0.665505653115859, dose_squared = -0.0562187934345348
+    )
 
 ---
 
@@ -94,7 +92,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1    FMA         dose    0.666 0.102    0.460    0.864
@@ -102,32 +100,32 @@
 
 # clogit snapshot: BMA
 
-    structure(list(BMA = c(0.62957288938639, -0.0491256940956094)), class = "data.frame", row.names = c("dose", 
-    "dose_squared"))
-
----
-
-    c(dose = 0.137109688051081, dose_squared = 0.0304239879548994
+    c(dose = 0.625671431172552, dose_squared = -0.0485696930926242
     )
 
 ---
 
-    structure(list(lower = c(0.363967101239792, -0.0986573570228772
-    ), upper = c(0.858500724121195, 0.00677148649021496)), class = "data.frame", row.names = c("dose", 
+    c(dose = 0.135422583412642, dose_squared = 0.0296929172025812
+    )
+
+---
+
+    structure(list(lower = c(0.363871646778362, -0.0986573570228772
+    ), upper = c(0.875450929261442, 0.0064082333580212)), class = "data.frame", row.names = c("dose", 
     "dose_squared"))
 
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
-        Method         Term Estimate   SE CI.lower CI.upper Rhat n.eff
-      1    BMA         dose    0.630 0.14    0.364   0.8585  3.3    49
-      2    BMA dose_squared   -0.049 0.03   -0.099   0.0068  3.6    29
+        Method         Term Estimate   SE CI.lower CI.upper
+      1    BMA         dose    0.626 0.14    0.364   0.8755
+      2    BMA dose_squared   -0.049 0.03   -0.099   0.0064
 
 # clogit snapshot: FMA 1-par
 
-    structure(list(FMA = 1.09177057785782), class = "data.frame", row.names = "dose")
+    c(dose = 1.09177057785782)
 
 ---
 
@@ -140,7 +138,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method Term Estimate   SE CI.lower CI.upper
       1    FMA dose      1.1 0.21     0.68      1.5

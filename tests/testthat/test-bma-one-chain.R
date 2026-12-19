@@ -1,5 +1,5 @@
 test_that("BMA requires at least two included dose realizations", {
-  data("data", package = "ameras")
+  data <- ameras_simulated
 
   # The formula has multiple dose realizations, but this explicit BMA subset
   # would leave BMA with only one realization. That case should use RC instead.
@@ -22,7 +22,7 @@ test_that("one-chain BMA fits support amerasfit methods", {
   skip_on_cran()
   set.seed(123)
 
-  data("data", package = "ameras")
+  data <- ameras_simulated
   small_data <- data[seq_len(30), ]
 
   # A one-chain BMA fit exercises a different output shape than the usual
@@ -47,7 +47,7 @@ test_that("one-chain BMA fits support amerasfit methods", {
   expect_s3_class(fit, "amerasfit")
   expect_true(all(c(
     "call", "formula", "num.rows", "num.realizations", "transform",
-    "transform.jacobian", "other.args", "model", "CI.computed", "BMA"
+    "transform.jacobian", "other.args", "model", "BMA"
   ) %in% names(fit)))
   expect_named(fit$BMA$coefficients, c("(Intercept)", "dose", "sigma"))
   expect_true(is.matrix(fit$BMA$samples))
@@ -64,18 +64,17 @@ test_that("one-chain BMA fits support amerasfit methods", {
   expect_true(all(is.na(diagnostics$n.eff)))
 
   expect_identical(included_realizations(fit, methods = "BMA"), 1:2)
-  expect_identical(rownames(coef(fit)), names(fit$BMA$coefficients))
+  expect_identical(names(coef(fit)), names(fit$BMA$coefficients))
   expect_identical(rownames(vcov(fit, methods = "BMA")), names(fit$BMA$coefficients))
 
-  summary_table <- summary(fit)$summary_table
-  expect_identical(summary_table$Method, rep("BMA", 3))
-  expect_identical(summary_table$Term, names(fit$BMA$coefficients))
-  expect_true(all(is.na(summary_table$Rhat)))
-  expect_true(all(is.na(summary_table$n.eff)))
+  coefficient_table <- coef(summary(fit))
+  expect_identical(coefficient_table$Method, rep("BMA", 3))
+  expect_identical(coefficient_table$Term, names(fit$BMA$coefficients))
+  expect_true(all(is.na(coefficient_table$Rhat)))
+  expect_true(all(is.na(coefficient_table$n.eff)))
 
   # Percentile intervals should work directly from the one-chain sample matrix.
-  fit_ci <- suppressMessages(confint(fit, type = "percentile", print = FALSE))
-  expect_true(fit_ci$CI.computed)
+  fit_ci <- suppressMessages(add_confint(fit, type = "percentile"))
   expect_named(fit_ci$BMA$CI, c("lower", "upper"))
   expect_identical(rownames(fit_ci$BMA$CI), names(fit$BMA$coefficients))
   expect_true(all(is.finite(as.matrix(fit_ci$BMA$CI))))
@@ -109,7 +108,7 @@ test_that("one-parameter BMA fits preserve sample matrix dimensions", {
   skip_on_cran()
   set.seed(123)
 
-  data("data", package = "ameras")
+  data <- ameras_simulated
   small_data <- data[seq_len(20), ]
 
   # With clogit, linear ERR, and no X or M terms, the only sampled model
@@ -143,10 +142,10 @@ test_that("one-parameter BMA fits preserve sample matrix dimensions", {
   # CI computation should preserve the single model parameter name after
   # stacking chains and dropping the sampled realization indicator.
   fit_percentile <- suppressMessages(
-    confint(fit, type = "percentile", print = FALSE)
+    add_confint(fit, type = "percentile")
   )
   expect_identical(rownames(fit_percentile$BMA$CI), "dose")
 
-  fit_hpd <- suppressMessages(confint(fit, type = "hpd", print = FALSE))
+  fit_hpd <- suppressMessages(add_confint(fit, type = "hpd"))
   expect_identical(rownames(fit_hpd$BMA$CI), "dose")
 })

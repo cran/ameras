@@ -1,3 +1,57 @@
+# Constrained optimizations only pass the free parameters to optim().
+subset_optim_control <- function(control, free) {
+  for (nm in c("parscale", "ndeps")) {
+    if (!is.null(control[[nm]])) {
+      control[[nm]] <- control[[nm]][free]
+    }
+  }
+  control
+}
+
+
+# Refine a Nelder-Mead solution with BFGS when its numerical finite differences
+# are usable. A failed refinement should not discard an otherwise valid
+# Nelder-Mead fit.
+refine_nelder_mead_with_bfgs <- function(
+  fit,
+  fn,
+  control,
+  warn = TRUE,
+  ...
+) {
+  count0 <- fit$counts
+  refined <- tryCatch(
+    optim(
+      fit$par,
+      fn,
+      method = "BFGS",
+      control = control,
+      ...
+    ),
+    error = identity
+  )
+
+  if (inherits(refined, "error")) {
+    fit$bfgs.refinement.error <- conditionMessage(refined)
+    if (isTRUE(warn)) {
+      warning(
+        "Automatic BFGS refinement failed (",
+        fit$bfgs.refinement.error,
+        "); retaining the Nelder-Mead solution. Review the optimizer ",
+        "convergence diagnostics and consider rescaling covariates or ",
+        "supplying different starting values.",
+        call. = FALSE
+      )
+    }
+    return(fit)
+  }
+
+  refined$counts <- replace(count0, is.na(count0), 0) +
+    replace(refined$counts, is.na(refined$counts), 0)
+  refined
+}
+
+
 # Internal optimizer wrapper used by FMA/BMA, MCML, and RC/ERC. It normalizes
 # the one-dimensional optimize() path and the general optim() path to the same
 # fit object shape, then attaches a numeric Hessian for downstream checks.
@@ -34,16 +88,13 @@ fit_objective_with_hessian <- function(
       ...
     )
     if (optim.method == "Nelder-Mead") {
-      count0 <- fit$counts
-      fit <- optim(
-        fit$par,
-        fn,
-        method = "BFGS",
+      fit <- refine_nelder_mead_with_bfgs(
+        fit = fit,
+        fn = fn,
         control = control,
+        warn = gradient.check,
         ...
       )
-      fit$counts <- replace(count0, is.na(count0), 0) +
-        replace(fit$counts, is.na(fit$counts), 0)
     }
   }
 
@@ -139,6 +190,40 @@ optimizer_gradient_is_large <- function(
 }
 
 
+optimizer_did_not_converge <- function(fit) {
+  code <- fit$convergence
+
+  is.numeric(code) &&
+    length(code) == 1L &&
+    is.finite(code) &&
+    code != 0
+}
+
+
+optimizer_method_prefix <- function(method_name = NULL) {
+  if (
+    is.character(method_name) &&
+      length(method_name) == 1L &&
+      !is.na(method_name) &&
+      nzchar(method_name)
+  ) {
+    paste0(method_name, ": ")
+  } else {
+    ""
+  }
+}
+
+
+optimizer_convergence_code_description <- function(code) {
+  switch(
+    as.character(code),
+    "1" = "the maximum number of iterations was reached",
+    "10" = "the Nelder-Mead simplex became degenerate",
+    "the optimizer did not report successful convergence"
+  )
+}
+
+
 warn_if_large_optimizer_gradient <- function(fit) {
   if (!optimizer_gradient_is_large(fit)) {
     return(invisible(NULL))
@@ -146,7 +231,7 @@ warn_if_large_optimizer_gradient <- function(fit) {
 
   warning(
     paste0(
-      "WARNING: optim() reported convergence, but optimizer diagnostics ",
+      "optim() reported convergence, but optimizer diagnostics ",
       "suggest the solution may not be fully stationary ",
       "(RMS gradient = ",
       signif(fit$gradient.rms, 4),
@@ -176,6 +261,30 @@ warn_if_large_optimizer_gradient <- function(fit) {
       "). The fit may be sensitive to covariate scaling or starting values; ",
       "consider centering/scaling continuous covariates, supplying inpar, ",
       "or adjusting optimizer controls."
+    ),
+    call. = FALSE
+  )
+
+  invisible(NULL)
+}
+
+
+warn_if_optimizer_did_not_converge <- function(fit, method_name = NULL) {
+  if (!optimizer_did_not_converge(fit)) {
+    return(invisible(NULL))
+  }
+
+  code <- fit$convergence
+  warning(
+    paste0(
+      optimizer_method_prefix(method_name),
+      "optim() did not converge (convergence code ",
+      code,
+      ": ",
+      optimizer_convergence_code_description(code),
+      "). Results may be unreliable; inspect convergence(fit) and consider ",
+      "centering/scaling continuous covariates, supplying inpar, or ",
+      "adjusting optimizer controls."
     ),
     call. = FALSE
   )
@@ -343,13 +452,13 @@ assemble_frequentist_fit_result <- function(
           #vcov <- jac %*% MASS::ginv(fit$hessian) %*% t(jac)
         } else {
           warning(
-            "WARNING: Hessian was not invertible or inverse was not positive definite, variance matrix could not be obtained"
+            "Hessian was not invertible or inverse was not positive definite, variance matrix could not be obtained"
           )
           vcov <- matrix(NA, ncol = length(parnames), nrow = length(parnames))
         }
       } else {
         warning(
-          "WARNING: Hessian was not invertible or inverse was not positive definite, variance matrix could not be obtained"
+          "Hessian was not invertible or inverse was not positive definite, variance matrix could not be obtained"
         )
         vcov <- matrix(NA, ncol = length(parnames), nrow = length(parnames))
       }
@@ -362,7 +471,7 @@ assemble_frequentist_fit_result <- function(
       vcov <- chol2inv(chol(fit$hessian)) #MASS::ginv(fit$hessian)
     } else {
       warning(
-        "WARNING: Hessian was not invertible or inverse was not positive definite, variance matrix could not be obtained"
+        "Hessian was not invertible or inverse was not positive definite, variance matrix could not be obtained"
       )
       vcov <- matrix(NA, ncol = length(parnames), nrow = length(parnames))
     }

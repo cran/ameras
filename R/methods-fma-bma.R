@@ -138,6 +138,7 @@ fit_fma_realizations <- function(
   setnr = NULL,
   doseRRmod = NULL,
   deg = 1,
+  loglim = 1e-30,
   transform = NULL,
   transform.jacobian = NULL,
   modifier_info = NULL,
@@ -177,6 +178,7 @@ fit_fma_realizations <- function(
       doseRRmod = doseRRmod,
       deg = deg,
       ERC = FALSE,
+      loglim = loglim,
       transform = loglik_transform,
       modifier_info = modifier_info,
       designmat = designmat
@@ -398,6 +400,7 @@ ameras.fma <- function(
   doseRRmod = NULL,
   modifier_info = NULL,
   MFMA = 100000,
+  loglim = 1e-30,
   future.chunk.size.FMA = NULL,
   optim.method = "Nelder-Mead",
   control = list(reltol = 1e-10),
@@ -423,6 +426,7 @@ ameras.fma <- function(
       family = "gaussian",
       dosevars = dosevars,
       data = data,
+      loglim = loglim,
       inpar = inpar,
       npar = 2 + length(X) + length(M) * deg + deg,
       optim.method = optim.method,
@@ -451,6 +455,7 @@ ameras.fma <- function(
       family = "binomial",
       dosevars = dosevars,
       data = data,
+      loglim = loglim,
       inpar = inpar,
       npar = 1 + length(X) + length(M) * deg + deg,
       optim.method = optim.method,
@@ -480,6 +485,7 @@ ameras.fma <- function(
       family = "poisson",
       dosevars = dosevars,
       data = data,
+      loglim = loglim,
       inpar = inpar,
       npar = 1 + length(X) + length(M) * deg + deg,
       optim.method = optim.method,
@@ -515,6 +521,7 @@ ameras.fma <- function(
       family = "clogit",
       dosevars = dosevars,
       data = data,
+      loglim = loglim,
       inpar = inpar,
       npar = length(X) + length(M) * deg + deg,
       optim.method = optim.method,
@@ -551,6 +558,7 @@ ameras.fma <- function(
       family = "prophaz",
       dosevars = dosevars,
       data = data,
+      loglim = loglim,
       inpar = inpar,
       npar = length(X) + length(M) * deg + deg,
       optim.method = optim.method,
@@ -586,6 +594,7 @@ ameras.fma <- function(
       family = "multinomial",
       dosevars = dosevars,
       data = data,
+      loglim = loglim,
       inpar = inpar,
       npar = 1 + length(X) + length(M) * deg + deg,
       optim.method = optim.method,
@@ -1206,12 +1215,12 @@ ameras.bma <- function(
   if (nchains > 1) {
     if (any(Rhat$Rhat > 1.05)) {
       warning(
-        "WARNING: Potential problems with MCMC convergence, consider using longer chains"
+        "Potential problems with MCMC convergence, consider using longer chains"
       )
     }
   } else {
     warning(
-      "WARNING: MCMC convergence cannot be assessed using a single chain"
+      "MCMC convergence cannot be assessed using a single chain"
     )
   }
 
@@ -1221,7 +1230,6 @@ ameras.bma <- function(
   prc_excluded <- round(100 * (1 - length(included.realizations) / ndoses), 1)
   if (length(included.realizations) / ndoses < .8) {
     warning(paste0(
-      "WARNING: ",
       prc_excluded,
       "% of realizations excluded from model averaging. Try different bounds or starting values."
     ))
@@ -1241,7 +1249,7 @@ ameras.bma <- function(
     out <- c(
       out,
       list(
-        prophaz_timepoints = prophaz_timepoints
+        prophaz.timepoints = prophaz_timepoints
       )
     )
   }

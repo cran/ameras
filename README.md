@@ -53,7 +53,7 @@ between curves reflects between-individual variation.
 ``` r
 library(ameras)
 #> Loading required package: nimble
-#> nimble version 1.4.2 is loaded.
+#> nimble version 1.4.3 is loaded.
 #> For more information on NIMBLE and a User Manual,
 #> please visit https://R-nimble.org.
 #> 
@@ -64,8 +64,7 @@ library(ameras)
 #> The following object is masked from 'package:base':
 #> 
 #>     declare
-data(data, package="ameras")
-ecdfplot(data, paste0("V", 1:10), show.mean = FALSE)
+ecdfplot(ameras_simulated, paste0("V", 1:10), show.mean = FALSE)
 ```
 
 <img src="man/figures/README-unnamed-chunk-2-1.png" alt="" width="100%" />
@@ -74,7 +73,7 @@ Next, we apply all available methods to the data:
 
 ``` r
 set.seed(12345) # For reproducibility
-fit <- ameras(Y.binomial~dose(V1:V10), data, family="binomial", 
+fit <- ameras(Y.binomial~dose(V1:V10), data = ameras_simulated, family="binomial",
               methods=c("RC","ERC","MCML", "FMA", "BMA"))
 #> Note: BMA may require extensive computation time
 #> Fitting RC
@@ -105,21 +104,22 @@ fit <- ameras(Y.binomial~dose(V1:V10), data, family="binomial",
 #> |-------------------------------------------------------|
 summary(fit)
 #> Call:
-#> ameras(formula = Y.binomial ~ dose(V1:V10), data = data, family = "binomial", 
-#>     methods = c("RC", "ERC", "MCML", "FMA", "BMA"))
+#> ameras(formula = Y.binomial ~ dose(V1:V10), data = ameras_simulated, 
+#>     family = "binomial", methods = c("RC", "ERC", "MCML", "FMA", 
+#>         "BMA"))
 #> 
 #> Rows: 3000
 #> 
-#> Total CPU runtime: 52.2 seconds
+#> Total CPU runtime: 1 min 1.3 s
 #> 
 #> CPU runtime in seconds by method:
 #> 
 #>  Method    Fit  CI  Total
-#>      RC  0.025 0.0  0.025
-#>     ERC  8.284 0.0  8.284
-#>    MCML  0.126 0.0  0.126
-#>     FMA  0.341 0.0  0.341
-#>     BMA 43.375 0.0 43.375
+#>      RC  0.033 0.0  0.033
+#>     ERC  9.561 0.0  9.561
+#>    MCML  0.185 0.0  0.185
+#>     FMA  0.398 0.0  0.398
+#>     BMA 51.077 0.0 51.077
 #> 
 #> Summary of coefficients by method:
 #> 
@@ -135,59 +135,38 @@ summary(fit)
 #>     BMA (Intercept)  -0.8736 0.07174 1.00 1024.00
 #>     BMA        dose   0.7911 0.13323 1.00  999.00
 #> 
-#> Note: confidence intervals not yet computed. Use confint() to add them.
+#> Note: confidence intervals not yet computed. Use add_confint() to add them.
 ```
 
-Finally, we add confidence intervals to the `fit` object:
+Finally, we add confidence intervals to the `fit` object. This is useful
+for a reporting workflow because subsequent summaries include the
+bounds, while any available profile diagnostics and confidence-interval
+timing are stored with the fit. Use `confint()` instead when only a
+standalone matrix or list of bounds is needed. Attaching intervals is
+particularly useful for computationally expensive profile likelihood
+intervals because subsequent summaries use the stored results without
+rerunning the profile calculation.
 
 ``` r
-fit <- confint(fit, type=c("wald.orig","percentile"))
-#> RC confidence intervals:
-#> 
-#>               lower   upper
-#> (Intercept) -1.0293 -0.7401
-#> dose         0.5324  1.0715
-#> 
-#> ERC confidence intervals:
-#> 
-#>               lower   upper
-#> (Intercept) -1.0314 -0.7384
-#> dose         0.5411  1.1018
-#> 
-#> MCML confidence intervals:
-#> 
-#>               lower   upper
-#> (Intercept) -1.0193 -0.7323
-#> dose         0.5236  1.0584
-#> 
-#> FMA confidence intervals:
-#> 
-#>               lower   upper
-#> (Intercept) -1.0199 -0.7327
-#> dose         0.5241  1.0594
-#> 
-#> BMA confidence intervals:
-#> 
-#>              lower  upper
-#> (Intercept) -1.019 -0.735
-#> dose         0.552  1.080
+fit <- add_confint(fit, type=c("wald.orig","percentile"))
 summary(fit)
 #> Call:
-#> ameras(formula = Y.binomial ~ dose(V1:V10), data = data, family = "binomial", 
-#>     methods = c("RC", "ERC", "MCML", "FMA", "BMA"))
+#> ameras(formula = Y.binomial ~ dose(V1:V10), data = ameras_simulated, 
+#>     family = "binomial", methods = c("RC", "ERC", "MCML", "FMA", 
+#>         "BMA"))
 #> 
 #> Rows: 3000
 #> 
-#> Total CPU runtime: 52.2 seconds
+#> Total CPU runtime: 1 min 1.3 s
 #> 
 #> CPU runtime in seconds by method:
 #> 
 #>  Method    Fit    CI  Total
-#>      RC  0.025 0.001  0.026
-#>     ERC  8.284 0.000  8.284
-#>    MCML  0.126 0.000  0.126
-#>     FMA  0.341 0.004  0.345
-#>     BMA 43.375 0.000 43.375
+#>      RC  0.033 0.000  0.033
+#>     ERC  9.561 0.001  9.562
+#>    MCML  0.185 0.000  0.185
+#>     FMA  0.398 0.006  0.404
+#>     BMA 51.077 0.000 51.077
 #> 
 #> Summary of coefficients by method:
 #> 

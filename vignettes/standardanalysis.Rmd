@@ -30,11 +30,10 @@ By default, `ameras()` fits regression calibration (`RC`). With a single dose re
 For non-Gaussian families, `ameras()` defaults to a linear excess relative risk model (`model = "ERR"`). To compare with ordinary `glm()` fits, use the exponential relative risk model (`model = "EXP"`), which puts the dose coefficient on the usual logit or log-link scale.
 
 ```{r data}
-data(data, package = "ameras")
-
 ## Use one exposure realization as the single observed dose.
-data$D <- data$V1
-head(data[c("D", "Y.gaussian", "Y.binomial", "Y.poisson", "X1", "X2")])
+standard_data <- ameras_simulated
+standard_data$D <- standard_data$V1
+head(standard_data[c("D", "Y.gaussian", "Y.binomial", "Y.poisson", "X1", "X2")])
 ```
 
 This small helper prints matching coefficients from an `ameras` fit and a standard R model. The dose coefficient is named `dose` by `ameras` and `D` by the standard model.
@@ -62,20 +61,23 @@ For a Gaussian outcome, a single-dose `ameras()` fit gives the same regression c
 
 ```{r gaussian}
 fit_ameras_gaussian <- ameras(Y.gaussian ~ dose(D) + X1 + X2,
-                              data = data,
+                              data = standard_data,
                               family = "gaussian")
 
-fit_lm <- lm(Y.gaussian ~ D + X1 + X2, data = data)
+fit_lm <- lm(Y.gaussian ~ D + X1 + X2, data = standard_data)
 
 compare_coefficients(fit_ameras_gaussian, fit_lm)
 ```
 
-The usual `amerasfit` methods are available, including `summary()`, `coef()`, `vcov()`, and `confint()`.
+The usual `amerasfit` methods are available, including `summary()`, `coef()`,
+`vcov()`, and `confint()`. Use `confint()` for a standalone matrix of interval
+bounds. Use `add_confint()` when the bounds should travel with the fit and
+appear in subsequent summaries; it also stores available profile diagnostics
+and confidence-interval timing information.
 
 ```{r gaussian-summary}
-fit_ameras_gaussian <- confint(fit_ameras_gaussian,
-                               type = "wald.orig",
-                               print = FALSE)
+fit_ameras_gaussian <- add_confint(fit_ameras_gaussian,
+                                   type = "wald.orig")
 summary(fit_ameras_gaussian)
 ```
 
@@ -85,11 +87,11 @@ For a binary outcome, specify `model = "EXP"` to match the usual logistic regres
 
 ```{r binomial}
 fit_ameras_binomial <- ameras(Y.binomial ~ dose(D, model = "EXP") + X1 + X2,
-                              data = data,
+                              data = standard_data,
                               family = "binomial")
 
 fit_glm_binomial <- glm(Y.binomial ~ D + X1 + X2,
-                        data = data,
+                        data = standard_data,
                         family = binomial())
 
 compare_coefficients(fit_ameras_binomial, fit_glm_binomial)
@@ -101,11 +103,11 @@ The same idea applies to Poisson regression. Again, `model = "EXP"` makes the `a
 
 ```{r poisson}
 fit_ameras_poisson <- ameras(Y.poisson ~ dose(D, model = "EXP") + X1 + X2,
-                             data = data,
+                             data = standard_data,
                              family = "poisson")
 
 fit_glm_poisson <- glm(Y.poisson ~ D + X1 + X2,
-                       data = data,
+                       data = standard_data,
                        family = poisson())
 
 compare_coefficients(fit_ameras_poisson, fit_glm_poisson)
@@ -123,7 +125,7 @@ Once multiple exposure realizations are available, the formula changes only in t
 
 ```{r multiple-realizations}
 fit_ameras_rc <- ameras(Y.binomial ~ dose(V1:V10, model = "EXP") + X1 + X2,
-                        data = data,
+                        data = standard_data,
                         family = "binomial")
 summary(fit_ameras_rc)
 ```
@@ -132,7 +134,7 @@ Other methods can then be added through the `methods` argument:
 
 ```{r multiple-methods, eval = FALSE}
 fit_ameras_all <- ameras(Y.binomial ~ dose(V1:V10, model = "EXP") + X1 + X2,
-                         data = data,
+                         data = standard_data,
                          family = "binomial",
                          methods = c("RC", "ERC", "MCML", "FMA", "BMA"))
 ```

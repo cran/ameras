@@ -1,28 +1,28 @@
 \name{summary.amerasfit}
 \alias{summary.amerasfit}
 \alias{print.summary.amerasfit}
-\alias{summary_table}
-\alias{summary_table.amerasfit}
+\alias{coef.summary.amerasfit}
 \title{Summarize an amerasfit Object}
 
 \description{
   Produces a summary of a fitted \code{amerasfit} object, including
   parameter estimates, standard errors, and confidence intervals if
-  computed via \code{\link[=confint.amerasfit]{confint}}.
+  attached via \code{\link{add_confint}}.
 }
 
 \usage{
 \method{summary}{amerasfit}(object, \dots)
 
-\method{summary_table}{amerasfit}(object, \dots)
+\method{coef}{summary.amerasfit}(object, \dots)
 
 \method{print}{summary.amerasfit}(x, digits = max(3, getOption("digits") - 3), \dots)
 }
 
 \arguments{
   \item{object}{
-    A fitted model object of class \code{amerasfit}, as returned by
-    \code{\link{ameras}}.
+    For \code{summary()}, a fitted model object of class \code{amerasfit}, as
+    returned by \code{\link{ameras}}. For \code{coef()}, an object of class
+    \code{summary.amerasfit}.
   }
   \item{x}{
     An object of class \code{summary.amerasfit}, as returned by
@@ -54,7 +54,7 @@
       number of rows excluded because they have zero follow-up time
       (\code{entry == exit}).
     }
-    \item{\code{summary_table}}{
+    \item{\code{coefficients}}{
       A data frame with one row per parameter per method, containing
       columns:
       \describe{
@@ -64,11 +64,11 @@
         \item{\code{SE}}{The standard error.}
         \item{\code{CI.lower}}{
           The lower confidence bound, if confidence intervals have been
-          computed via \code{\link[=confint.amerasfit]{confint}}.
+          attached via \code{\link{add_confint}}.
         }
         \item{\code{CI.upper}}{
           The upper confidence bound, if confidence intervals have been
-          computed via \code{\link[=confint.amerasfit]{confint}}.
+          attached via \code{\link{add_confint}}.
         }
         \item{\code{Rhat}}{
           The Gelman-Rubin convergence diagnostic, included only when
@@ -90,19 +90,19 @@
     \item{\code{total_runtime_seconds}}{
       The total CPU computation time in seconds across all methods.
     }
-    \item{\code{CI.computed}}{
-      Logical. \code{TRUE} if confidence intervals have been computed
-      via \code{\link[=confint.amerasfit]{confint}}, \code{FALSE}
-      otherwise.
-    }
   }
+
+  \code{coef.summary.amerasfit} returns the \code{coefficients} data frame
+  from the summary object.
 }
 
 \details{
   \code{summary.amerasfit} collects results from all estimation methods
   present in the fitted object into a single summary table. Columns for
-  confidence intervals are only printed if they have been computed by
-  \code{\link[=confint.amerasfit]{confint}}. When BMA results are present 
+  confidence intervals are included when any fitted method contains a stored
+  \code{CI} component, even if its bounds are \code{NA}. Methods without
+  attached intervals receive \code{NA} entries in these columns.
+  When BMA results are present
   in the fitted object, the summary table includes columns \code{Rhat} and 
   \code{n.eff}, with \code{NA} values for all other methods. Profile
   likelihood diagnostic columns such as \code{pval.lower} and
@@ -118,40 +118,39 @@
   model-specific exclusions are rows with zero follow-up time
   (\code{entry == exit}). When confidence intervals have been computed, CI
   runtime is included in the total runtime.
-  This table can also be accessed directly (i.e., to retrieve confidence
-  intervals) using \code{summary_table}.
+  The coefficient table can be accessed directly using
+  \code{coef(summary(fit))} or \code{summary(fit)$coefficients}.
 }
 
 \seealso{
   \code{\link{ameras}} for model fitting,
-  \code{\link[=confint.amerasfit]{confint}} for computing confidence
-  intervals,
+  \code{\link{add_confint}} for attaching confidence intervals,
+  \code{\link[=confint.amerasfit]{confint}} for returning interval bounds,
   \code{\link[=print.amerasfit]{print}} for a shorter printed summary,
   \code{\link[=coef.amerasfit]{coef}} for extracting coefficients.
 }
 
 \examples{
-data("data", package = "ameras")
-
 ## Fit the model
-fit <- ameras(Y.binomial~dose(V1:V10, model="ERR"), data = data, family = "binomial",
+fit <- ameras(Y.binomial~dose(V1:V10, model="ERR"), data = ameras_simulated, family = "binomial",
               methods = "RC")
 
 ## Summary without confidence intervals
 summary(fit)
 
 ## Summary with confidence intervals
-fit <- confint(fit, type = "wald.orig")
+fit <- add_confint(fit, type = "wald.orig")
 summary(fit)
 
-## Access the summary table directly
-s <- summary_table(fit)
+## Access the coefficient summary directly
+s <- summary(fit)
+coefficient_table <- coef(s)
 
 ## Multiple methods
-\donttest{
-fit2 <- ameras(Y.binomial~dose(V1:V10, model="ERR"), data = data, family = "binomial",
+\donttest{% slow
+fit2 <- ameras(Y.binomial~dose(V1:V10, model="ERR"), data = ameras_simulated, family = "binomial",
               methods = c("RC", "ERC", "MCML"))
-fit2 <- confint(fit2, type = "wald.orig")
+fit2 <- add_confint(fit2, type = "wald.orig")
 summary(fit2)
 }
 }

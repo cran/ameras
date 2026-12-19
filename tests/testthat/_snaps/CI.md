@@ -1,8 +1,7 @@
 # proflik/wald.transformed snapshot: RC
 
-    structure(list(RC = c(-0.695663582187652, 0.0358348096332653,
-    0.273524431388668)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.695663582187652, dose = 0.0358348096332653,
+    dose_squared = 0.273524431388668)
 
 ---
 
@@ -11,15 +10,15 @@
 
 ---
 
-    structure(list(lower = c(NA, 0.124824485619156), upper = c(0.481936149545665,
-    0.388528138266399), pval.lower = c(NA, 0.0497852731937511), pval.upper = c(0.0500507010336095,
-    0.0493297310517574), iter.lower = c(NA, 7L), iter.upper = c(11L,
-    7L)), row.names = c("dose", "dose_squared"), class = "data.frame")
+    structure(list(lower = c(NA, 0.124961569473749), upper = c(0.482046443479874,
+    0.388183743107454), pval.lower = c(NA, 0.0499999947428095), pval.upper = c(0.0500000006334262,
+    0.0500000027330523), iter.lower = c(NA, 9L), iter.upper = c(14L,
+    10L)), row.names = c("dose", "dose_squared"), class = "data.frame")
 
 ---
 
     Code
-      print(summary(fit1)$summary_table, digits = 2)
+      print_summary_snapshot(fit1)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1     RC  (Intercept)   -0.696 0.085       NA       NA
@@ -28,9 +27,8 @@
 
 ---
 
-    structure(list(RC = c(-0.695663582187652, 0.0358348096332653,
-    0.273524431388668)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.695663582187652, dose = 0.0358348096332653,
+    dose_squared = 0.273524431388668)
 
 ---
 
@@ -47,7 +45,7 @@
 ---
 
     Code
-      print(summary(fit2)$summary_table, digits = 2)
+      print_summary_snapshot(fit2)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1     RC  (Intercept)   -0.696 0.085 -8.6e-01    -0.53
@@ -56,9 +54,8 @@
 
 # proflik/wald.transformed snapshot: ERC
 
-    structure(list(ERC = c(-0.693434923733658, 5.33950999146791e-08,
-    0.315000416519103)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.693434923733658, dose = 5.33950999146791e-08,
+    dose_squared = 0.315000416519103)
 
 ---
 
@@ -67,15 +64,15 @@
 
 ---
 
-    structure(list(lower = c(NA, 0.23166893036439), upper = c(NA,
-    0.420152375346261), pval.lower = c(NA, 0.0493096605911812), pval.upper = c(NA,
-    0.0494652222864629), iter.lower = c(NA, 6L), iter.upper = c(NA,
-    4)), row.names = c("dose", "dose_squared"), class = "data.frame")
+    structure(list(lower = c(NA, 0.231770011612445), upper = c(NA,
+    0.419875836184606), pval.lower = c(NA, 0.0496126640493249), pval.upper = c(NA,
+    0.0500000069751279), iter.lower = c(NA, 22L), iter.upper = c(NA,
+    7L)), row.names = c("dose", "dose_squared"), class = "data.frame")
 
 ---
 
     Code
-      print(summary(fit1)$summary_table, digits = 2)
+      print_summary_snapshot(fit1)
     Output
         Method         Term Estimate      SE CI.lower CI.upper
       1    ERC  (Intercept) -6.9e-01 0.05255       NA       NA
@@ -84,9 +81,8 @@
 
 ---
 
-    structure(list(ERC = c(-0.693434923733658, 5.33950999146791e-08,
-    0.315000416519103)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.693434923733658, dose = 5.33950999146791e-08,
+    dose_squared = 0.315000416519103)
 
 ---
 
@@ -102,7 +98,7 @@
 ---
 
     Code
-      print(summary(fit2)$summary_table, digits = 2)
+      print_summary_snapshot(fit2)
     Output
         Method         Term Estimate      SE CI.lower CI.upper
       1    ERC  (Intercept) -6.9e-01 0.05255    -0.80    -0.59
@@ -111,9 +107,8 @@
 
 # proflik/wald.transformed snapshot: MCML
 
-    structure(list(MCML = c(-0.678139870284149, 0.0083653968680493,
-    0.275598584484292)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.678139870284149, dose = 0.0083653968680493,
+    dose_squared = 0.275598584484292)
 
 ---
 
@@ -122,15 +117,15 @@
 
 ---
 
-    structure(list(lower = c(NA, 0.13142716402424), upper = c(0.44192112536042,
-    0.380982697766377), pval.lower = c(NA, 0.049834619436305), pval.upper = c(0.0500763939119137,
-    0.0494530130995442), iter.lower = c(NA, 7L), iter.upper = c(14L,
-    7L)), row.names = c("dose", "dose_squared"), class = "data.frame")
+    structure(list(lower = c(NA, 0.131530742615537), upper = c(0.442084337858745,
+    0.380707391677936), pval.lower = c(NA, 0.0500000035177202), pval.upper = c(0.050000000616259,
+    0.0499999872763763), iter.lower = c(NA, 9L), iter.upper = c(16L,
+    10L)), row.names = c("dose", "dose_squared"), class = "data.frame")
 
 ---
 
     Code
-      print(summary(fit1)$summary_table, digits = 2)
+      print_summary_snapshot(fit1)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1   MCML  (Intercept)  -0.6781 0.084       NA       NA
@@ -139,9 +134,8 @@
 
 ---
 
-    structure(list(MCML = c(-0.678139870284149, 0.0083653968680493,
-    0.275598584484292)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.678139870284149, dose = 0.0083653968680493,
+    dose_squared = 0.275598584484292)
 
 ---
 
@@ -158,7 +152,7 @@
 ---
 
     Code
-      print(summary(fit2)$summary_table, digits = 2)
+      print_summary_snapshot(fit2)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1   MCML  (Intercept)  -0.6781 0.084 -8.4e-01 -5.1e-01
@@ -167,9 +161,8 @@
 
 # percentile/hpd snapshot: FMA
 
-    structure(list(FMA = c(-0.679420383964918, 0.0129581869892215,
-    0.274062556829787)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.679420383964918, dose = 0.0129581869892215,
+    dose_squared = 0.274062556829787)
 
 ---
 
@@ -186,7 +179,7 @@
 ---
 
     Code
-      print(summary(fit1)$summary_table, digits = 2)
+      print_summary_snapshot(fit1)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1    FMA  (Intercept)   -0.679 0.083    -0.84    -0.52
@@ -195,9 +188,8 @@
 
 ---
 
-    structure(list(FMA = c(-0.679420383964918, 0.0129581869892215,
-    0.274062556829787)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.679420383964918, dose = 0.0129581869892215,
+    dose_squared = 0.274062556829787)
 
 ---
 
@@ -214,7 +206,7 @@
 ---
 
     Code
-      print(summary(fit2)$summary_table, digits = 2)
+      print_summary_snapshot(fit2)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1    FMA  (Intercept)   -0.679 0.083    -0.85    -0.52
@@ -223,57 +215,55 @@
 
 # percentile/hpd snapshot: BMA
 
-    structure(list(BMA = c(-0.72335627769738, 0.134336359543895,
-    0.248122664727861)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.727676410729318, dose = 0.140865764841154,
+    dose_squared = 0.248197301970858)
 
 ---
 
-    c("(Intercept)" = 0.108373977815855, dose = 0.242082441719764,
-    dose_squared = 0.0694602084341149)
+    c("(Intercept)" = 0.108937552718589, dose = 0.257323028317662,
+    dose_squared = 0.0731439782080503)
 
 ---
 
-    structure(list(lower = c(-0.99584915733811, -0.242788192084572,
-    0.128595431717399), upper = c(-0.53415204288286, 0.685070077998039,
-    0.399869448439078)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
-
----
-
-    Code
-      print(summary(fit1)$summary_table, digits = 2)
-    Output
-        Method         Term Estimate    SE CI.lower CI.upper Rhat n.eff
-      1    BMA  (Intercept)    -0.72 0.108    -1.00    -0.53  1.3    18
-      2    BMA         dose     0.13 0.242    -0.24     0.69  1.4    13
-      3    BMA dose_squared     0.25 0.069     0.13     0.40  1.1    58
-
----
-
-    structure(list(BMA = c(-0.72335627769738, 0.134336359543895,
-    0.248122664727861)), class = "data.frame", row.names = c("(Intercept)",
-    "dose", "dose_squared"))
-
----
-
-    c("(Intercept)" = 0.108373977815855, dose = 0.242082441719764,
-    dose_squared = 0.0694602084341149)
-
----
-
-    structure(list(lower = c(-0.912917097932078, -0.242048264480045,
-    0.105492052659696), upper = c(-0.510214024881486, 0.693812077832168,
-    0.374409980934656)), class = "data.frame", row.names = c("(Intercept)",
+    structure(list(lower = c(-0.99584915733811, -0.273280449226278, 
+    0.107514256751205), upper = c(-0.548284640652945, 0.693812077832168, 
+    0.393127731346196)), class = "data.frame", row.names = c("(Intercept)", 
     "dose", "dose_squared"))
 
 ---
 
     Code
-      print(summary(fit2)$summary_table, digits = 2)
+      print_summary_snapshot(fit1)
     Output
-        Method         Term Estimate    SE CI.lower CI.upper Rhat n.eff
-      1    BMA  (Intercept)    -0.72 0.108    -0.91    -0.51  1.3    18
-      2    BMA         dose     0.13 0.242    -0.24     0.69  1.4    13
-      3    BMA dose_squared     0.25 0.069     0.11     0.37  1.1    58
+        Method         Term Estimate    SE CI.lower CI.upper
+      1    BMA  (Intercept)    -0.73 0.109    -1.00    -0.55
+      2    BMA         dose     0.14 0.257    -0.27     0.69
+      3    BMA dose_squared     0.25 0.073     0.11     0.39
+
+---
+
+    c("(Intercept)" = -0.727676410729318, dose = 0.140865764841154,
+    dose_squared = 0.248197301970858)
+
+---
+
+    c("(Intercept)" = 0.108937552718589, dose = 0.257323028317662,
+    dose_squared = 0.0731439782080503)
+
+---
+
+    structure(list(lower = c(-0.92517466690641, -0.271645368661154, 
+    0.128406800840906), upper = c(-0.527338171533966, 0.693812077832168, 
+    0.402919156844035)), class = "data.frame", row.names = c("(Intercept)", 
+    "dose", "dose_squared"))
+
+---
+
+    Code
+      print_summary_snapshot(fit2)
+    Output
+        Method         Term Estimate    SE CI.lower CI.upper
+      1    BMA  (Intercept)    -0.73 0.109    -0.93    -0.53
+      2    BMA         dose     0.14 0.257    -0.27     0.69
+      3    BMA dose_squared     0.25 0.073     0.13     0.40
 

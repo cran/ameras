@@ -42,11 +42,9 @@
 }
 
 \examples{
-\donttest{
-data("data", package = "ameras")
-
+\donttest{% slow
 ## Fit the model
-fit <- ameras(Y.binomial~dose(V1:V10, model="ERR"), data = data, family = "binomial", 
+fit <- ameras(Y.binomial~dose(V1:V10, model="ERR"), data = ameras_simulated, family = "binomial",
               methods = c("RC","ERC"))
 
 ## Default print

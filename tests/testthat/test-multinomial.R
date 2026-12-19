@@ -1,5 +1,5 @@
 set.seed(123)
-data("data", package = "ameras")
+data <- ameras_simulated
 
 
 # Multinomial, basic model, all methods
@@ -20,7 +20,7 @@ for (method in all_methods) {
       niter.BMA = 1000,
       nburnin.BMA = 500
     )
-    fit <- confint(fit, type = c("wald.orig", "percentile"))
+    fit <- add_confint(fit, type = c("wald.orig", "percentile"))
     expect_snapshot_value(
       coef(fit),
       tolerance = 1e-4,
@@ -28,6 +28,6 @@ for (method in all_methods) {
     )
     expect_snapshot_value(fit[[method]]$sd, tolerance = 1e-4, style = "deparse")
     expect_snapshot_value(fit[[method]]$CI, tolerance = 1e-4, style = "deparse")
-    expect_snapshot(print(summary(fit)$summary_table, digits = 2))
+    expect_snapshot(print_summary_snapshot(fit))
   })
 }

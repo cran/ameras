@@ -20,8 +20,23 @@ library(ameras)
 ```
 
 # Introduction
-To compute confidence intervals, first fit the model using `ameras`, then use the `confint` method to attach confidence intervals.
-Several types of confidence intervals are supported, which should be supplied to the `type` argument of `confint`, see below. When the fitted object contains at least one of `RC`, `ERC`, and `MCML` and at least one of `FMA` and `BMA`, `type` should be a vector of length 2 with one interval type for `RC`, `ERC` and `MCML` and one for `FMA` and `BMA`.
+To compute confidence intervals, first fit the model using `ameras`, then use
+`confint()` when the interval bounds are needed as a standalone result, for
+example for immediate comparison or export. Use `add_confint()` when the fit
+will be retained for subsequent reporting: it stores the bounds with each
+fitted method so that `summary()` and `coef(summary(fit))` include them, stores
+profile-likelihood diagnostics when available, and records confidence-interval
+computation time in the fit. Because `add_confint()` returns an amended copy
+invisibly, assign its result to retain this information. This is particularly
+useful for computationally expensive profile likelihood intervals: subsequent
+summaries use the attached bounds and diagnostics without rerunning the profile
+calculation.
+The interval table is displayed by `summary()`, rather than automatically by
+`add_confint()`; use `print(summary(fit), digits = 3)`, for example, to control
+the printed precision.
+Several interval types are supported through the `type` argument. When the
+fitted object contains at least one of `RC`, `ERC`, and `MCML` and at least one
+of `FMA` and `BMA`, `type` should contain one interval type for each group.
 
 # Regression calibration, extended regression calibration, and Monte Carlo maximum likelihood
 
@@ -36,29 +51,72 @@ $h(\mathbf\eta)\pm z_{1-\alpha/2} \mathbf V_*$ where $\mathbf V_*$ is the vector
 standard deviations estimated using $J H^{-1} J^T$ with $J$ the 
 Jacobian of the transformation (obtained with `transform.jacobian`) and $H$ is the Hessian. When no 
 transformation is used, `type="wald.orig"` should be used. 
+Transformations must be componentwise and strictly monotone, as required for
+fitting. For decreasing components, endpoints and profile diagnostics are
+reordered to give the reported lower and upper bounds.
 The third option is `type="proflik"`, which uses the profile likelihood to 
 compute confidence bounds. For this, the profile log (partial) likelihood for parameter $\theta_p$ is defined as
 $$
     PL_p (\theta_p^*) = \max_{\mathbf\theta: \theta_p = \theta_p^*} \ell (\mathbf \theta),
 $$
 where $\ell$ is the log (partial) likelihood. Next, profile confidence intervals $(\theta_p^l, \theta_p^h)$ are obtained for parameter $\theta_p$ at significance level $\alpha$ by solving 
-$-2 \{PL_p(\theta_p^*) - \ell(\hat{\mathbf{\theta}})\}=\chi^2_{1,1-\alpha}$ using the bisection method, with $\hat{\mathbf{\theta}}$ the maximum likelihood estimate. Note that profile likelihoods are more computationally intensive to obtain. For this reason, `confint` offers the option to only determine them for the exposure-related parameters, which is the default setting. To obtain profile likelihood intervals for all parameters, use `parm = "all"`.
+$-2 \{PL_p(\theta_p^*) - \ell(\hat{\mathbf{\theta}})\}=\chi^2_{1,1-\alpha}$ using `uniroot()` after finding a bracket, with $\hat{\mathbf{\theta}}$ the maximum likelihood estimate. Note that profile likelihoods are more computationally intensive to obtain. For this reason, `confint` offers the option to only determine them for the exposure-related parameters, which is the default setting. To obtain profile likelihood intervals for all parameters, use `parm = "all"`.
+
+## Bracketing and numerical controls
+
+Before solving for the bounds, both `confint()` and `add_confint()` first
+search for a bracket separately for the lower and upper bounds. A bracket
+is an interval within which the likelihood-ratio p-value
+crosses the target `1 - level` (for example, `0.05` for a 95% interval).
+
+The search starts from the fitted parameter value on the internal optimizer
+scale. When the stored Hessian is usable, the initial candidate is four
+approximate standard errors away in the direction of the bound; otherwise,
+fallback starting points are used. If the target is not reached, the search
+distance is doubled, with up to 12 doublings. Each profile evaluation may
+require re-optimizing the nuisance parameters, so bracketing itself can be
+costly, especially for ERC and MCML.
+
+Once a bracket has been found, `uniroot()` locates the bound within it.
+Root finding defaults to `tol.profCI = 1e-6` and
+`maxit.profCI = 100`. The tolerance applies to the internal optimizer
+parameter scale, rather than the p-value scale.
+A larger tolerance can reduce computation time when less precision
+is acceptable, but a bound is still returned as `NA` with a warning if root
+finding warns or its p-value differs from the target `1 - level` by more than
+`0.005`. Warnings distinguish inaccurate roots from iteration limits and
+bracketing failures; changing `tol.profCI` or `maxit.profCI` does not affect
+the separate bracketing search or the nuisance-parameter optimizer.
+
+If no suitable bracket is found, the corresponding bound is returned as `NA`
+with a warning showing the last attempted value and its p-value. This can
+reflect a limited search range, parameter scaling, numerical instability in
+the constrained optimizations, or the absence of a finite bound. Check the original fit's
+convergence diagnostics and parameter scaling when investigating such a failure.
+
+## Example
 
 To illustrate, we determine the three types of confidence intervals for a regression calibration analysis using the example data, using a linear excess relative risk model with the default exponential transformation (see [Parameter transformations](transformations.html)). For subgroup-specific intervals in models with effect modifiers, fit subgroup-specific dose coefficients with `modifier = ~ 0 + M` or `modifier = ~ M - 1`; see [Effect modification](effectmodification.html).
 
 ```{r fits1, eval = identical(Sys.getenv("NOT_CRAN"), "true")}
-data(data, package="ameras")
 dosevars <- paste0("V", 1:10)
-fit.ameras <- ameras(Y.binomial~dose(V1:V10, model="ERR")+X1+X2, data=data, 
+fit.ameras <- ameras(Y.binomial~dose(V1:V10, model="ERR")+X1+X2, data = ameras_simulated,
                             family="binomial", methods=c("RC"))
 
-fit.ameras.waldorig <- confint(fit.ameras, type="wald.orig")
-fit.ameras.waldtransformed <- confint(fit.ameras, type="wald.transformed")
-fit.ameras.proflik <- confint(fit.ameras, type="proflik", parm="all")
+ci.ameras.waldorig <- confint(fit.ameras, type="wald.orig")
+ci.ameras.waldtransformed <- confint(fit.ameras, type="wald.transformed")
+ci.ameras.proflik <- confint(fit.ameras, type="proflik", parm="all")
 
+ci.ameras.waldorig
+ci.ameras.waldtransformed
+ci.ameras.proflik
+
+# Attach intervals when they should be included in the fit summary
+fit.ameras.waldorig <- add_confint(
+  fit.ameras,
+  type="wald.orig"
+)
 summary(fit.ameras.waldorig)
-summary(fit.ameras.waldtransformed)
-summary(fit.ameras.proflik)
 ```
 
 # Frequentist and Bayesian model averaging
@@ -69,12 +127,12 @@ Again, we use the example data to illustrate.
 
 ```{r fits2, eval = identical(Sys.getenv("NOT_CRAN"), "true")}
 set.seed(123)
-fit.ameras2 <- ameras(Y.binomial~dose(V1:V10, model="ERR")+X1+X2, data=data, 
+fit.ameras2 <- ameras(Y.binomial~dose(V1:V10, model="ERR")+X1+X2, data = ameras_simulated,
                             family="binomial", methods=c("FMA"))
 
-fit.ameras.hpd <- confint(fit.ameras2, type="hpd")
-fit.ameras.percentile <- confint(fit.ameras2, type="percentile")
+ci.ameras.hpd <- confint(fit.ameras2, type="hpd")
+ci.ameras.percentile <- confint(fit.ameras2, type="percentile")
 
-summary(fit.ameras.hpd)
-summary(fit.ameras.percentile)
+ci.ameras.hpd
+ci.ameras.percentile
 ```

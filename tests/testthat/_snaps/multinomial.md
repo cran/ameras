@@ -1,10 +1,9 @@
 # multinomial snapshot: RC
 
-    structure(list(RC = c(-0.872532246181349, 0.544231834982583, 
-    -0.0313499823285036, -0.109368671249109, 0.57635409412743, -0.041641603047693
-    )), class = "data.frame", row.names = c("(1)_(Intercept)", "(1)_dose", 
-    "(1)_dose_squared", "(2)_(Intercept)", "(2)_dose", "(2)_dose_squared"
-    ))
+    c("(1)_(Intercept)" = -0.872532246181349, "(1)_dose" = 0.544231834982583,
+    "(1)_dose_squared" = -0.0313499823285036, "(2)_(Intercept)" = -0.109368671249109,
+    "(2)_dose" = 0.57635409412743, "(2)_dose_squared" = -0.041641603047693
+    )
 
 ---
 
@@ -25,7 +24,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method             Term Estimate    SE CI.lower CI.upper
       1     RC  (1)_(Intercept)   -0.873 0.091   -1.051   -0.694
@@ -37,11 +36,10 @@
 
 # multinomial snapshot: ERC
 
-    structure(list(ERC = c(-0.874400585060071, 0.557601599677255, 
-    -0.0322519686441131, -0.110267556601327, 0.582400710001095, -0.0391875439518789
-    )), class = "data.frame", row.names = c("(1)_(Intercept)", "(1)_dose", 
-    "(1)_dose_squared", "(2)_(Intercept)", "(2)_dose", "(2)_dose_squared"
-    ))
+    c("(1)_(Intercept)" = -0.874400585060071, "(1)_dose" = 0.557601599677255,
+    "(1)_dose_squared" = -0.0322519686441131, "(2)_(Intercept)" = -0.110267556601327,
+    "(2)_dose" = 0.582400710001095, "(2)_dose_squared" = -0.0391875439518789
+    )
 
 ---
 
@@ -62,7 +60,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method             Term Estimate    SE CI.lower CI.upper
       1    ERC  (1)_(Intercept)   -0.874 0.089   -1.049   -0.700
@@ -74,11 +72,10 @@
 
 # multinomial snapshot: MCML
 
-    structure(list(MCML = c(-0.858804858198922, 0.52789110098132, 
-    -0.0284676930064826, -0.104061905992065, 0.580767475654764, -0.0443267873734486
-    )), class = "data.frame", row.names = c("(1)_(Intercept)", "(1)_dose", 
-    "(1)_dose_squared", "(2)_(Intercept)", "(2)_dose", "(2)_dose_squared"
-    ))
+    c("(1)_(Intercept)" = -0.858804858198922, "(1)_dose" = 0.52789110098132,
+    "(1)_dose_squared" = -0.0284676930064826, "(2)_(Intercept)" = -0.104061905992065,
+    "(2)_dose" = 0.580767475654764, "(2)_dose_squared" = -0.0443267873734486
+    )
 
 ---
 
@@ -99,7 +96,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method             Term Estimate    SE CI.lower CI.upper
       1   MCML  (1)_(Intercept)   -0.859 0.089   -1.033  -0.6842
@@ -111,11 +108,10 @@
 
 # multinomial snapshot: FMA
 
-    structure(list(FMA = c(-0.860734562162769, 0.532383338057357, 
-    -0.0299074150772933, -0.103626336376565, 0.580004407582068, -0.0442824724335984
-    )), class = "data.frame", row.names = c("(1)_(Intercept)", "(1)_dose", 
-    "(1)_dose_squared", "(2)_(Intercept)", "(2)_dose", "(2)_dose_squared"
-    ))
+    c("(1)_(Intercept)" = -0.860734562162769, "(1)_dose" = 0.532383338057357,
+    "(1)_dose_squared" = -0.0299074150772933, "(2)_(Intercept)" = -0.103626336376565,
+    "(2)_dose" = 0.580004407582068, "(2)_dose_squared" = -0.0442824724335984
+    )
 
 ---
 
@@ -136,7 +132,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method             Term Estimate    SE CI.lower CI.upper
       1    FMA  (1)_(Intercept)   -0.861 0.090   -1.036  -0.6865
@@ -148,39 +144,37 @@
 
 # multinomial snapshot: BMA
 
-    structure(list(BMA = c(-0.587718745014249, -0.122836686034902, 
-    0.177646762797876, 0.137220659635992, -0.00983993483463549, 0.147174985137446
-    )), class = "data.frame", row.names = c("(1)_(Intercept)", "(1)_dose", 
-    "(1)_dose_squared", "(2)_(Intercept)", "(2)_dose", "(2)_dose_squared"
-    ))
-
----
-
-    c("(1)_(Intercept)" = 0.16884744034517, "(1)_dose" = 0.427307016088735, 
-    "(1)_dose_squared" = 0.155092265686904, "(2)_(Intercept)" = 0.153138980744979, 
-    "(2)_dose" = 0.39067109573887, "(2)_dose_squared" = 0.146645948536132
+    c("(1)_(Intercept)" = -0.581569827960855, "(1)_dose" = -0.133628956019433,
+    "(1)_dose_squared" = 0.180895600296025, "(2)_(Intercept)" = 0.14447663929083,
+    "(2)_dose" = -0.0200635320216618, "(2)_dose_squared" = 0.150861851183175
     )
 
 ---
 
-    structure(list(lower = c(-0.899314610991756, -0.841229407356729, 
-    -0.0233626602065779, -0.131990787086232, -0.713951712373224, 
-    -0.0518910784512704), upper = c(-0.267715870383468, 0.476122000646149, 
-    0.484626926664673, 0.422959754764158, 0.579695497596276, 0.43280446623031
-    )), class = "data.frame", row.names = c("(1)_(Intercept)", "(1)_dose", 
-    "(1)_dose_squared", "(2)_(Intercept)", "(2)_dose", "(2)_dose_squared"
-    ))
+    c("(1)_(Intercept)" = 0.173424765461623, "(1)_dose" = 0.423643706192291, 
+    "(1)_dose_squared" = 0.153752845825351, "(2)_(Intercept)" = 0.151434292000066, 
+    "(2)_dose" = 0.389519646953828, "(2)_dose_squared" = 0.146408791578296
+    )
+
+---
+
+    structure(list(lower = c(-0.881683407670883, -0.893839469652296, 
+    -0.021432543629042, -0.122451687865365, -0.714875943165409, -0.0462370132475377
+    ), upper = c(-0.258310950799015, 0.482612714571555, 0.49061625801722, 
+    0.422959754764158, 0.578668117719536, 0.448430624584634)), class = "data.frame", row.names = c("(1)_(Intercept)", 
+    "(1)_dose", "(1)_dose_squared", "(2)_(Intercept)", "(2)_dose", 
+    "(2)_dose_squared"))
 
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
-        Method             Term Estimate   SE CI.lower CI.upper Rhat n.eff
-      1    BMA  (1)_(Intercept)  -0.5877 0.17   -0.899    -0.27  2.0     7
-      2    BMA         (1)_dose  -0.1228 0.43   -0.841     0.48  2.7     3
-      3    BMA (1)_dose_squared   0.1776 0.16   -0.023     0.48  2.7     3
-      4    BMA  (2)_(Intercept)   0.1372 0.15   -0.132     0.42  1.9     5
-      5    BMA         (2)_dose  -0.0098 0.39   -0.714     0.58  2.4     2
-      6    BMA (2)_dose_squared   0.1472 0.15   -0.052     0.43  2.4     2
+        Method             Term Estimate   SE CI.lower CI.upper
+      1    BMA  (1)_(Intercept)    -0.58 0.17   -0.882    -0.26
+      2    BMA         (1)_dose    -0.13 0.42   -0.894     0.48
+      3    BMA (1)_dose_squared     0.18 0.15   -0.021     0.49
+      4    BMA  (2)_(Intercept)     0.14 0.15   -0.122     0.42
+      5    BMA         (2)_dose    -0.02 0.39   -0.715     0.58
+      6    BMA (2)_dose_squared     0.15 0.15   -0.046     0.45
 

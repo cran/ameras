@@ -1,3 +1,140 @@
+# ameras 1.0.0
+
+## Breaking changes
+
+* For Gaussian fits, specifying `model="EXP"` or `model="LINEXP"` now
+  raises an error, while `model="ERR"` generates a warning. The `model` argument should be omitted for Gaussian fits.
+* `confint()` now returns confidence interval bounds as a two-column matrix
+  for one fitted method, or a named list of matrices for multiple methods.
+  The former behavior of attaching intervals and their diagnostics to an
+  `amerasfit` object is now provided by `add_confint()`. Both functions always
+  compute the requested intervals on every call. `add_confint()` replaces
+  previously attached intervals in the returned copy. The `force`, `print`,
+  and `digits` arguments have been removed; use `summary()` to display
+  intervals attached to a fit.
+* `coef()` now returns a named numeric vector when an `amerasfit` object
+  contains one fitted method. Objects containing multiple methods continue to
+  return a data frame with one column per method.
+* Renamed the coefficient table in `summary.amerasfit` from `summary_table` to
+  `coefficients` and removed the package-specific `summary_table()` accessor.
+  Use `coef(summary(fit))` to retrieve the table. The printed coefficient table
+  is unchanged.
+* Removed the redundant `CI.computed` component from fitted objects and
+  summaries. Attached intervals are detected from method-specific `CI`
+  components.
+* Removed the deprecated direct argument interface to `ameras()`. Models must
+  now be specified through `formula`; calls using the former `Y`, `dosevars`,
+  `doseRRmod`, `deg`, `M`, `X`, `offset`, `entry`, `exit`, or `setnr`
+  arguments fail with migration guidance.
+* Removed the deprecated `CI`, `params.profCI`, `maxit.profCI`, and
+  `tol.profCI` arguments from `ameras()`. Compute intervals after fitting
+  with `confint()`, or attach them to the returned fit with `add_confint()`.
+* Removed the deprecated `included.replicates.BMA` alias; use
+  `included.realizations.BMA` instead.
+* Removed non-formula effect-modifier syntax. Use `modifier = ~ M1 + M2`
+  instead of `modifier = M1 + M2` inside `dose()`.
+* Renamed the bundled example dataset from `data` to `ameras_simulated`.
+* Renamed the proportional hazards BMA output component `prophaz_timepoints`
+  to `prophaz.timepoints`, matching the documented name and vignette examples.
+* User-supplied parameter transformations must now be componentwise and
+  strictly monotone: each reported parameter may depend only on its matching
+  optimizer parameter. Initial checks inspect the starting values and coordinate
+  perturbations. Increasing and decreasing transformations are supported;
+  directions are determined locally when obtaining transformed Wald or profile
+  likelihood intervals.
+
+## Bug fixes
+
+* `ameras()` now stops if a generated factor, interaction, transformation,
+  or spline column shares a name with an input column or another generated column. The conflicting input columns should be renamed before fitting.
+* Models such as `Y ~ dose(D) - X` no longer include the subtracted variable. Attempting to remove the overall intercept with `-1` or `+0` now generates an error.
+* For computation of profile likelihood intervals, likelihood ratio tests, gradient diagnostics, residuals, and plots for fits with `keep.data = FALSE`, reordered columns in the supplied data no longer cause incorrect results.
+* Gaussian residuals and diagnostic plots now use the correct fitted values.
+  In earlier versions, specifying `model="EXP"` or `model="LINEXP"` for a
+  Gaussian fit could produce incorrect residuals.
+* Optimizations with `optim()` for profile likelihood intervals and dose likelihood ratio tests now use the entries of
+  `parscale` and `ndeps` corresponding to the free parameters. Previously, supplying these controls could cause missing bounds or optimization errors.
+* Default profile intervals now select only dose terms, excluding ordinary
+  covariates such as `dose_rate`.
+* `dose_lrt()` now tests only the dose terms in the fitted model.
+  Previously, it could include an unrelated covariate named `dose_squared`
+  or miss dose terms when multinomial outcome labels contained parentheses.
+* Deterministic C++ helpers no longer initialize the random-number state on
+  fresh parallel workers, avoiding spurious RNG warnings during parallel FMA.
+  Likelihood calculations and FMA sampling are unchanged.
+* HPD intervals for FMA and BMA now honor `level`; previously they always used
+  95% even when the returned column labels showed a different requested level.
+* Schoenfeld residuals and diagnostic plots now use the fitted factor and
+  subgroup modifier names and designs, avoiding covariance-indexing errors.
+* Transformed Wald and profile likelihood intervals now order decreasing
+  transformations correctly, including profile diagnostics and one-sided
+  failures.
+* Profile nuisance optimizations now use the effective fitting controls.
+  Omitted or `NULL` controls are stored as `list(reltol = 1e-10)`, and the same
+  fallback is applied when recomputing intervals for older objects. This can
+  change recomputed profile bounds that previously used `optim()`'s looser
+  default. Explicit control lists and one-dimensional `optimize()` tolerances
+  are unchanged.
+* FMA now passes the requested `loglim` to its realization-specific likelihoods
+  instead of silently using `1e-30`.
+* BMA-only calls no longer require a Jacobian for a supplied transformation,
+  which BMA does not apply. Calls including RC, ERC, MCML, or FMA still require
+  a Jacobian.
+* RC, ERC, and MCML fits now warn when the selected final optimizer result
+  returns a nonzero convergence code. For automatic Nelder-Mead plus BFGS
+  fitting, the warning is based on the BFGS result when refinement completes
+  and on the retained Nelder-Mead result when refinement fails.
+* A failure of the automatic BFGS refinement due to non-finite
+  finite-difference evaluations no longer aborts a valid Nelder-Mead fit. The
+  Nelder-Mead solution is retained and assessed using the usual Hessian and
+  convergence diagnostics.
+
+## New features
+
+* Added an `nobs()` method for `amerasfit` objects that returns the number of
+  observations used for fitting after missing-value and family-specific
+  exclusions.
+
+## Improvements
+
+* `confint()` and `add_confint()` now validate interval types for all fitted
+  method groups before computation, with errors naming the affected methods,
+  their allowed types, and an example for mixed-method fits.
+* Printed runtime totals now use minutes and hours for longer fits. Stored
+  timings and per-method runtime tables remain in seconds.
+* Profile likelihood intervals now default to `tol.profCI = 1e-6` and
+  `maxit.profCI = 100`, replacing `1e-2` and `20` to improve accuracy for
+  narrow intervals. Larger tolerances can still be requested to reduce
+  computation time, especially for ERC and MCML; the p-value accuracy check
+  is unchanged. Warnings now suggest decreasing the tolerance for inaccurate
+  roots or increasing the iteration limit when reached, retain root-finding
+  warning details, and give separate guidance for bracketing failures.
+* Formula parsing now requires a two-sided formula and rejects unknown or
+  duplicated named arguments in `dose()`, invalid model or degree values,
+  missing or multiple `dose()` terms, empty dose selections, and special terms
+  used in unsupported positions or outcome families.
+  Non-survival responses and arguments to `Surv()`, `strata()`, and `offset()`
+  now produce targeted errors when they are not plain data-column names.
+* `amerasfit` methods that do not use `...` now warn about unused arguments,
+  helping detect misspelled or unsupported arguments.
+* Improved validation messages, including correcting factor-validation errors
+  and removing redundant `ERROR:` and `WARNING:` prefixes.
+* The bundled example dataset now loads lazily.
+
+## Documentation
+
+* Expanded `?ameras` with dedicated formula-syntax and outcome-model sections,
+  documented restrictions on special formula terms, and added a more complete
+  example with links to the relevant vignettes.
+* Updated the README and vignettes for the revised confidence-interval and
+  coefficient-summary interfaces, including the benefits of attaching
+  expensive profile likelihood intervals with `add_confint()` for reuse in
+  summaries. Documented profile likelihood bracketing and numerical controls,
+  and expanded documentation of the simulated example data.
+* Reviewed help examples and marked computationally expensive examples with
+  `\donttest{% slow}` annotations.
+
+
 # ameras 0.5.2
 
 ## Bug fixes

@@ -1,8 +1,7 @@
 # Poisson snapshot: RC
 
-    structure(list(RC = c(-0.884511877326043, 0.62049067304047, -0.0400924621455127
-    )), class = "data.frame", row.names = c("(Intercept)", "dose", 
-    "dose_squared"))
+    c("(Intercept)" = -0.884511877326043, dose = 0.62049067304047,
+    dose_squared = -0.0400924621455127)
 
 ---
 
@@ -19,7 +18,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate     SE CI.lower CI.upper
       1     RC  (Intercept)    -0.88 0.0408   -0.964   -0.805
@@ -28,9 +27,8 @@
 
 # Poisson snapshot: ERC
 
-    structure(list(ERC = c(-0.879900561003282, 0.611249720235731, 
-    -0.0378744548428055)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.879900561003282, dose = 0.611249720235731,
+    dose_squared = -0.0378744548428055)
 
 ---
 
@@ -47,7 +45,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate    SE CI.lower CI.upper
       1    ERC  (Intercept)   -0.880 0.040   -0.959   -0.801
@@ -56,9 +54,8 @@
 
 # Poisson snapshot: MCML
 
-    structure(list(MCML = c(-0.85434971404576, 0.593745669672536, 
-    -0.0368254864743646)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.85434971404576, dose = 0.593745669672536,
+    dose_squared = -0.0368254864743646)
 
 ---
 
@@ -75,7 +72,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate     SE CI.lower CI.upper
       1   MCML  (Intercept)   -0.854 0.0385   -0.930   -0.779
@@ -84,9 +81,8 @@
 
 # Poisson snapshot: FMA
 
-    structure(list(FMA = c(-0.85774451193125, 0.599610478857139, 
-    -0.0382776866437891)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.85774451193125, dose = 0.599610478857139,
+    dose_squared = -0.0382776866437891)
 
 ---
 
@@ -103,7 +99,7 @@
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
         Method         Term Estimate     SE CI.lower CI.upper
       1    FMA  (Intercept)   -0.858 0.0400   -0.938   -0.780
@@ -112,29 +108,28 @@
 
 # Poisson snapshot: BMA
 
-    structure(list(BMA = c(-0.85217931252014, 0.596796037428263, 
-    -0.0394542111389367)), class = "data.frame", row.names = c("(Intercept)", 
-    "dose", "dose_squared"))
+    c("(Intercept)" = -0.853197861506724, dose = 0.596144032419898,
+    dose_squared = -0.0395481116849701)
 
 ---
 
-    c("(Intercept)" = 0.114340566756727, dose = 0.150770058437058, 
-    dose_squared = 0.0285392945914736)
+    c("(Intercept)" = 0.115070620809677, dose = 0.153795248456688, 
+    dose_squared = 0.0291843964057987)
 
 ---
 
-    structure(list(lower = c(-1.08057982786042, 0.273738071459514, 
-    -0.098169394133088), upper = c(-0.60058016404825, 0.892978104234397, 
+    structure(list(lower = c(-1.08057982786042, 0.268984352402259, 
+    -0.098169394133088), upper = c(-0.590072666569239, 0.895496843153058, 
     0.0199593865839747)), class = "data.frame", row.names = c("(Intercept)", 
     "dose", "dose_squared"))
 
 ---
 
     Code
-      print(summary(fit)$summary_table, digits = 2)
+      print_summary_snapshot(fit)
     Output
-        Method         Term Estimate    SE CI.lower CI.upper Rhat n.eff
-      1    BMA  (Intercept)   -0.852 0.114   -1.081    -0.60  1.0     7
-      2    BMA         dose    0.597 0.151    0.274     0.89  1.2     3
-      3    BMA dose_squared   -0.039 0.029   -0.098     0.02  1.5     3
+        Method         Term Estimate    SE CI.lower CI.upper
+      1    BMA  (Intercept)    -0.85 0.115   -1.081    -0.59
+      2    BMA         dose     0.60 0.154    0.269     0.90
+      3    BMA dose_squared    -0.04 0.029   -0.098     0.02
 

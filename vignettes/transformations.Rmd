@@ -20,6 +20,15 @@ vignette: >
 
 # Introduction
 
+User transformations must be componentwise and strictly monotone: each reported
+parameter can depend only on its corresponding optimizer parameter. Both increasing
+and decreasing components are supported. Coupled transformations are not
+supported. Initial checks evaluate the transformation and its Jacobian at the starting
+values and coordinate perturbations, using a row-relative tolerance of `1e-8`
+for off-diagonal Jacobian entries to detect non-monotonicity.
+These checks cannot prove global properties: custom functions must satisfy
+the requirements throughout the optimization domain.
+
 A transformation can be used to reparametrize parameters for optimization, such that the likelihoods are evaluated at `transform(parameters)`, where `parameters` are unconstrained. This should be specified when fitting linear excess relative risk and linear-exponential models to ensure nonnegative odds/risk/hazard. The included function `transform1` applies an exponential transformation to the desired parameters, see below.
 
 When supplying a function to `transform`, this should be a function of the full parameter vector, returning a full transformed parameter vector. The parameter order is the same order used by `coef()` for the fitted method. For models without subgroup-coded modifiers, this order is $\alpha_0, \mathbf \alpha, \beta_1, \beta_2, \mathbf \beta_{m1}, \mathbf \beta_{m2}, \sigma$, where $\mathbf \alpha$, $\mathbf\beta_{m1}$ and $\mathbf \beta_{m2}$ can be vectors, with lengths matching the covariates and modifier design columns, respectively. $\sigma$ is only included for the linear model (Gaussian family), and no intercept is included for the proportional hazards and conditional logistic models. For multinomial models, the full parameter vector is the concatenation of the parameter vectors for the non-reference outcome levels. For subgroup-coded modifiers, user-specified transformations act on the reported subgroup-effect scale before ameras maps those subgroup effects to the internal reference-plus-contrast scale used by the likelihood.
@@ -45,8 +54,8 @@ transform1 <- function(params, index.t=1:length(params), lowlimit=rep(0,length(i
   params[index.t] <- exp(params[index.t]) + lowlimit
   if(boundcheck){
     if(any(params[index.t]-lowlimit < boundtol)) 
-      warning(paste0("WARNING: one or multiple parameter estimates within ", boundtol, " of 
-        lower bounds. Try different bounds or starting values."))
+      warning(paste0("one or multiple parameter estimates within ", boundtol,
+        " of lower bounds. Try different bounds or starting values."))
   }
   return(params)
 }
@@ -89,7 +98,7 @@ transform.sigmoid <- function(params, index.t=1:length(params), a=rep(0,length(i
   params[index.t] <- a + (b-a) * 1/(1+exp(-1*params[index.t]))
   if(boundcheck){
     if(any( (params[index.t]-a < boundtol) | (b-params[index.t] < boundtol))) 
-      warning(paste0("WARNING: one or multiple parameter estimates within ", boundtol, 
+      warning(paste0("one or multiple parameter estimates within ", boundtol,
       " of bounds. Try different bounds or starting values."))
   }
   return(params)
@@ -118,8 +127,7 @@ transform.sigmoid.jacobian <- function(params, index.t=1:length(params),
 Now let us try this transformation on the example data using regression calibration for a linear-quadratic ERR model. Note that all parameters are returned after transformation, and so there should be no difference between using `transform1` and `transform.sigmoid`. First, we fit the model using the sigmoid transformation:
 
 ```{r modelfit.sigmoid}
-data(data, package="ameras")
-fit.ameras.sigmoid <- ameras(Y.binomial~dose(V1:V10, deg=2, model="ERR")+X1+X2, data=data, 
+fit.ameras.sigmoid <- ameras(Y.binomial~dose(V1:V10, deg=2, model="ERR")+X1+X2, data = ameras_simulated,
                             family="binomial", methods="RC", transform=transform.sigmoid, 
                             transform.jacobian=transform.sigmoid.jacobian, index.t=4:5)
 summary(fit.ameras.sigmoid)
@@ -127,7 +135,7 @@ summary(fit.ameras.sigmoid)
 
 Next with default settings, using `transform1`:
 ```{r modelfit.transform1}
-fit.ameras.transform1 <- ameras(Y.binomial~dose(V1:V10, deg=2, model="ERR")+X1+X2, data=data, 
+fit.ameras.transform1 <- ameras(Y.binomial~dose(V1:V10, deg=2, model="ERR")+X1+X2, data = ameras_simulated,
                             family="binomial", methods="RC")
 summary(fit.ameras.transform1)
 ```

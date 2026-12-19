@@ -17,6 +17,7 @@ make_transform <- function(index.t = NULL, lowlimit = NULL) {
     do.call(transform1, args)
   }
   environment(f) <- e
+  attr(f, "ameras.componentwise") <- TRUE
   f
 }
 
@@ -32,8 +33,10 @@ make_transform.jacobian <- function(index.t = NULL, lowlimit = NULL) {
     do.call(transform1.jacobian, args)
   }
   environment(f) <- e
+  attr(f, "ameras.componentwise") <- TRUE
   f
 }
+
 
 transform1 <- function(
   params,
@@ -55,7 +58,7 @@ transform1 <- function(
   if (boundcheck) {
     if (any(params[index.t] - lowlimit < boundtol)) {
       warning(paste0(
-        "WARNING: one or multiple parameter estimates within ",
+        "one or multiple parameter estimates within ",
         boundtol,
         " of lower bounds. Try different bounds or starting values."
       ))

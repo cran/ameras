@@ -1,5 +1,5 @@
 three_level_modifier_data <- function() {
-  data("data", package = "ameras")
+  data <- ameras_simulated
   data$F3 <- factor(
     rep(c("low", "mid", "high"), length.out = nrow(data)),
     levels = c("low", "mid", "high")
@@ -173,36 +173,24 @@ test_that("formula modifier validation rejects unsupported terms", {
 })
 
 
-test_that("legacy modifier syntax is deprecated but preserves RC output", {
-  skip_on_cran()
-
-  data("data", package = "ameras")
-
-  lifecycle::expect_deprecated(
-    legacy <- suppressMessages(ameras(
+test_that("legacy modifier syntax is defunct", {
+  expect_error(
+    ameras(
       Y.binomial ~ dose(V1:V2, model = "EXP", modifier = M1),
-      data = data,
+      data = ameras_simulated,
       family = "binomial",
       methods = "RC"
-    ))
+    ),
+    "Use formula modifier syntax",
+    class = "lifecycle_error_deprecated"
   )
-  formula <- suppressMessages(ameras(
-    Y.binomial ~ dose(V1:V2, model = "EXP", modifier = ~ M1),
-    data = data,
-    family = "binomial",
-    methods = "RC"
-  ))
-
-  expect_equal(coef(legacy), coef(formula), tolerance = 1e-7)
-  expect_equal(vcov(legacy), vcov(formula), tolerance = 1e-6)
-  expect_equal(legacy$RC$loglik, formula$RC$loglik, tolerance = 1e-7)
 })
 
 
 test_that("subgroup-coded modifiers report subgroup dose coefficients", {
   skip_on_cran()
 
-  data("data", package = "ameras")
+  data <- ameras_simulated
 
   contrast <- suppressMessages(ameras(
     Y.binomial ~ dose(V1:V2, model = "EXP", modifier = ~ M1),
@@ -224,20 +212,20 @@ test_that("subgroup-coded modifiers report subgroup dose coefficients", {
   ))
 
   expect_identical(
-    rownames(coef(group)),
+    names(coef(group)),
     c("(Intercept)", "dose[M1=0]", "dose[M1=1]")
   )
-  expect_identical(rownames(coef(group)), rownames(coef(group_alt)))
+  expect_identical(names(coef(group)), names(coef(group_alt)))
   expect_equal(coef(group), coef(group_alt), tolerance = 1e-7)
 
-  contrast_coef <- setNames(coef(contrast)$RC, rownames(coef(contrast)))
+  contrast_coef <- coef(contrast)
   expected_group <- c(
     "(Intercept)" = unname(contrast_coef["(Intercept)"]),
     "dose[M1=0]" = unname(contrast_coef["dose"]),
     "dose[M1=1]" = unname(contrast_coef["dose"] + contrast_coef["dose:M1"])
   )
   expect_equal(
-    setNames(coef(group)$RC, rownames(coef(group))),
+    coef(group),
     expected_group,
     tolerance = 1e-5
   )
@@ -270,13 +258,13 @@ test_that("subgroup-coded multi-level factors match contrast-coded fits", {
   ))
 
   expect_identical(
-    rownames(coef(group)),
+    names(coef(group)),
     c("(Intercept)", "dose[F3=low]", "dose[F3=mid]", "dose[F3=high]", "sigma")
   )
-  expect_identical(rownames(coef(group)), rownames(coef(group_alt)))
+  expect_identical(names(coef(group)), names(coef(group_alt)))
   expect_equal(coef(group), coef(group_alt), tolerance = 1e-7)
 
-  contrast_coef <- setNames(coef(contrast)$RC, rownames(coef(contrast)))
+  contrast_coef <- coef(contrast)
   expected_group <- c(
     "(Intercept)" = unname(contrast_coef["(Intercept)"]),
     "dose[F3=low]" = unname(contrast_coef["dose"]),
@@ -285,7 +273,7 @@ test_that("subgroup-coded multi-level factors match contrast-coded fits", {
     "sigma" = unname(contrast_coef["sigma"])
   )
   expect_equal(
-    setNames(coef(group)$RC, rownames(coef(group))),
+    coef(group),
     expected_group,
     tolerance = 1e-5
   )
@@ -483,7 +471,7 @@ test_that("subgroup-coded multinomial modifiers keep response-level prefixes", {
   ))
 
   expect_identical(
-    rownames(coef(fit)),
+    names(coef(fit)),
     c(
       "(1)_(Intercept)",
       "(1)_dose[F3=low]", "(1)_dose[F3=mid]", "(1)_dose[F3=high]",
@@ -507,13 +495,12 @@ test_that("subgroup-coded modifiers work for profile CIs with keep.data FALSE", 
     keep.data = FALSE
   ))
 
-  fit <- suppressMessages(confint(
+  fit <- suppressMessages(add_confint(
     fit,
     type = "proflik",
     parm = "dose",
     data = data,
-    maxit.profCI = 10,
-    print = FALSE
+    maxit.profCI = 10
   ))
 
   expect_identical(
@@ -556,7 +543,7 @@ test_that("subgroup-coded modifiers report subgroup BMA samples", {
 
   # BMA still samples the NIMBLE model on the internal contrast scale. The
   # stored samples and summaries should be post-processed back to the subgroup
-  # scale used by coef(), vcov(), summary(), confint(), and traceplot().
+  # scale used by coef(), vcov(), summary(), add_confint(), and traceplot().
   fit <- suppressWarnings(suppressMessages(ameras(
     Y.gaussian ~ dose(V1:V2, modifier = ~ 0 + F3),
     data = data[seq_len(24), ],
@@ -579,14 +566,14 @@ test_that("subgroup-coded modifiers report subgroup BMA samples", {
   expect_identical(rownames(fit$BMA$vcov), expected)
   expect_identical(colnames(fit$BMA$samples), c(expected, "col.ind"))
 
-  fit_ci <- suppressMessages(confint(fit, type = "percentile", print = FALSE))
+  fit_ci <- suppressMessages(add_confint(fit, type = "percentile"))
   expect_identical(rownames(fit_ci$BMA$CI), expected)
 })
 
 
 test_that("formula contrast modifiers remain supported for BMA", {
   skip_on_cran()
-  data("data", package = "ameras")
+  data <- ameras_simulated
 
   # A binary formula modifier creates one internal design column. Keep a real
   # BMA fit here because NIMBLE distinguishes that vector case from the matrix

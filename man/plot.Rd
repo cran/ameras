@@ -123,17 +123,17 @@
 \seealso{
   \code{\link{residuals.amerasfit}} for computing residuals,
   \code{\link{ameras}} for model fitting,
-  \code{\link[=confint.amerasfit]{confint}} for confidence intervals,
+  \code{\link[=confint.amerasfit]{confint}} for returning confidence intervals,
+  \code{\link{add_confint}} for attaching confidence intervals,
   \code{\link{plot.lm}} for the equivalent method for linear models.
 }
 
 \examples{
-data("data", package="ameras")
 dosevars <- paste0("V", 1:10)
 
 ## Binomial model
 fit <- ameras(Y.binomial ~ dose(all_of(dosevars), model="ERR"),
-              data=data, family="binomial", methods="RC")
+              data = ameras_simulated, family="binomial", methods="RC")
 
 ## Both diagnostic plots for RC
 plot(fit)
@@ -145,24 +145,20 @@ plot(fit, which="residuals-vs-fitted")
 plot(fit, type="deviance")
 
 ## Multiple methods
-\donttest{
+\donttest{% slow
 fit2 <- ameras(Y.binomial ~ dose(all_of(dosevars), model="ERR"),
-               data=data, family="binomial", methods=c("RC", "ERC"))
+               data = ameras_simulated, family="binomial", methods=c("RC", "ERC"))
 plot(fit2)
 }
 
 ## With keep.data=FALSE, supply data explicitly
-\donttest{
 fit3 <- ameras(Y.binomial ~ dose(all_of(dosevars), model="ERR"),
-               data=data, family="binomial", methods="RC",
+               data = ameras_simulated, family="binomial", methods="RC",
                keep.data=FALSE)
-plot(fit3, data=data)
-}
+plot(fit3, data = ameras_simulated)
 
 ## Schoenfeld residual plot
-\donttest{
 fit4 <- ameras(Surv(time, status) ~ dose(all_of(dosevars), model = "ERR"),
-              data = data, family = "prophaz", methods = "RC")
+              data = ameras_simulated, family = "prophaz", methods = "RC")
 plot(fit4)
-}
 }

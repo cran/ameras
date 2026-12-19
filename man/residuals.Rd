@@ -118,7 +118,8 @@
   For \code{family="prophaz"} with \code{type="schoenfeld"}, a data
   frame with columns \code{id} (row index of the event), \code{time}
   (event time), and one additional column per model parameter
-  containing the Schoenfeld residuals. Only rows corresponding to
+  containing the Schoenfeld residuals. BMA baseline-hazard parameters
+  do not have residual columns. Only rows corresponding to
   events (\code{status=1}) are included.
 }
 
@@ -171,11 +172,10 @@
 }
 
 \examples{
-data("data", package="ameras")
 dosevars <- paste0("V", 1:10)
 
 fit <- ameras(Y.binomial ~ dose(all_of(dosevars), model="ERR"),
-              data=data, family="binomial", methods="RC")
+              data = ameras_simulated, family="binomial", methods="RC")
 
 ## Pearson residuals (default)
 res <- residuals(fit)
@@ -191,25 +191,21 @@ res_raw <- residuals(fit, type="response")
 res_v1 <- residuals(fit, dose.col="V1")
 
 ## Multiple methods
-\donttest{
+\donttest{% slow
 fit2 <- ameras(Y.binomial ~ dose(all_of(dosevars), model="ERR"),
-               data=data, family="binomial", methods=c("RC", "ERC"))
+               data = ameras_simulated, family="binomial", methods=c("RC", "ERC"))
 res_erc <- residuals(fit2, method="ERC")
 }
 
 ## With keep.data=FALSE
-\donttest{
 fit3 <- ameras(Y.binomial ~ dose(all_of(dosevars), model="ERR"),
-               data=data, family="binomial", methods="RC",
+               data = ameras_simulated, family="binomial", methods="RC",
                keep.data=FALSE)
-res <- residuals(fit3, data=data)
-}
+res <- residuals(fit3, data = ameras_simulated)
 
 ## Schoenfeld residuals for proportional hazards model
-\donttest{
 fit4 <- ameras(Surv(time, status) ~ dose(all_of(dosevars), model="ERR"),
-               data=data, family="prophaz", methods="RC")
+               data = ameras_simulated, family="prophaz", methods="RC")
 res_sch <- residuals(fit4)
 res_raw_sch <- residuals(fit4, scaled.schoenfeld=FALSE)
-}
 }

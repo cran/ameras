@@ -25,6 +25,97 @@ test_that("fit_objective_with_hessian handles multi-parameter objectives", {
 })
 
 
+test_that("failed automatic BFGS refinement retains the Nelder-Mead fit", {
+  real_optim <- stats::optim
+  testthat::local_mocked_bindings(
+    optim = function(par, fn, method, control, ...) {
+      if (identical(method, "BFGS")) {
+        stop("non-finite finite-difference value [2]")
+      }
+      real_optim(par, fn, method = method, control = control, ...)
+    },
+    .package = "ameras"
+  )
+
+  expect_warning(
+    fit <- ameras:::fit_objective_with_hessian(
+      start = c(0, 0),
+      fn = function(x) sum((x - c(1, -2))^2)
+    ),
+    "retaining the Nelder-Mead solution"
+  )
+
+  expect_equal(fit$par, c(1, -2), tolerance = 1e-4)
+  expect_equal(fit$value, 0, tolerance = 1e-8)
+  expect_equal(fit$convergence, 0)
+  expect_identical(
+    fit$bfgs.refinement.error,
+    "non-finite finite-difference value [2]"
+  )
+  expect_true(ameras:::fit_passes_hessian_check(fit))
+
+  expect_silent(
+    quiet_fit <- ameras:::fit_objective_with_hessian(
+      start = c(0, 0),
+      fn = function(x) sum((x - c(1, -2))^2),
+      gradient.check = FALSE
+    )
+  )
+  expect_identical(
+    quiet_fit$bfgs.refinement.error,
+    "non-finite finite-difference value [2]"
+  )
+  expect_true(ameras:::fit_passes_hessian_check(quiet_fit))
+})
+
+
+test_that("final BFGS result determines reported optimizer convergence", {
+  bfgs_code <- 0L
+  testthat::local_mocked_bindings(
+    optim = function(par, fn, method, control, ...) {
+      stopifnot(identical(method, "BFGS"))
+      list(
+        par = c(1, -2),
+        value = fn(c(1, -2), ...),
+        counts = c("function" = 2L, gradient = 1L),
+        convergence = bfgs_code
+      )
+    },
+    .package = "ameras"
+  )
+
+  nelder_mead_fit <- list(
+    par = c(0.9, -1.9),
+    value = 0.02,
+    counts = c("function" = 10L, gradient = NA_integer_),
+    convergence = 1L
+  )
+  objective <- function(x) sum((x - c(1, -2))^2)
+
+  refined <- ameras:::refine_nelder_mead_with_bfgs(
+    fit = nelder_mead_fit,
+    fn = objective,
+    control = list(),
+    warn = FALSE
+  )
+  expect_equal(refined$convergence, 0L)
+  expect_silent(ameras:::warn_if_optimizer_did_not_converge(refined))
+
+  bfgs_code <- 1L
+  not_converged <- ameras:::refine_nelder_mead_with_bfgs(
+    fit = nelder_mead_fit,
+    fn = objective,
+    control = list(),
+    warn = FALSE
+  )
+  expect_equal(not_converged$convergence, 1L)
+  expect_warning(
+    ameras:::warn_if_optimizer_did_not_converge(not_converged),
+    "convergence code 1"
+  )
+})
+
+
 test_that("fit_objective_with_hessian can skip expensive Hessian work", {
   fit <- ameras:::fit_objective_with_hessian(
     start = c(x = 1, y = -1),
@@ -117,10 +208,10 @@ test_that("optimizer gradient diagnostics warn only for suspicious convergence",
   not_converged_fit <- suspicious_fit
   not_converged_fit$convergence <- 1
 
-  # The diagnostic is intentionally warning-only. When available, it uses a
-  # curvature-scaled approximate objective improvement so large raw gradients do
-  # not warn if the remaining improvement is negligible in absolute terms or
-  # relative to the objective scale.
+  # The diagnostic is intentionally warning-only. For converged optimizations,
+  # it uses a curvature-scaled approximate objective improvement so large raw
+  # gradients do not warn if the remaining improvement is negligible in
+  # absolute terms or relative to the objective scale.
   expect_warning(
     ameras:::warn_if_large_optimizer_gradient(suspicious_fit),
     "not be fully stationary"
@@ -132,6 +223,28 @@ test_that("optimizer gradient diagnostics warn only for suspicious convergence",
     "not be fully stationary"
   )
   expect_silent(ameras:::warn_if_large_optimizer_gradient(not_converged_fit))
+  expect_false(
+    ameras:::gradient_diagnostic_row(
+      "RC",
+      not_converged_fit
+    )$convergence.warning
+  )
+})
+
+test_that("optimizer failure emits a separate method-specific warning", {
+  not_converged_fit <- list(convergence = 1L)
+
+  expect_warning(
+    ameras:::warn_if_optimizer_did_not_converge(
+      not_converged_fit,
+      method_name = "RC"
+    ),
+    "RC: optim\\(\\) did not converge.*convergence code 1"
+  )
+  expect_silent(
+    ameras:::warn_if_optimizer_did_not_converge(list(convergence = 0L))
+  )
+  expect_silent(ameras:::warn_if_optimizer_did_not_converge(list()))
 })
 
 test_that("convergence extracts and recomputes optimizer gradients", {
@@ -236,7 +349,7 @@ test_that("convergence can recompute gradients when data were not stored", {
     convergence(fit),
     "Data not stored"
   )
-  expect_no_error(diag <- convergence(fit, data = dat))
+  diag <- convergence(fit, data = dat)
   expect_true(is.finite(diag$gradient.rms))
 })
 
@@ -384,7 +497,7 @@ test_that("BMA automatic realization screening is disabled explicitly", {
 })
 
 test_that("ameras passes default BMA realization indices explicitly", {
-  data("data", package = "ameras")
+  data <- ameras_simulated
   captured <- NULL
 
   testthat::with_mocked_bindings(
